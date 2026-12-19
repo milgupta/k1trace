@@ -1,0 +1,12 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Lehigh Valley Brewing LP
+EIN: 23-3334445
+Partner: Lee Carter
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 50,000
+=== PAGE 2 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | 50,000
+Withholding | 1,535
+=== PAGE 3 | Footnotes | 2025 ===
+Pennsylvania PTET paid on the partner's behalf: 2,000

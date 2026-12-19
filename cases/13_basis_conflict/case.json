@@ -1,0 +1,16 @@
+{
+  "title": "Nonresident schedule issued to a resident",
+  "why": "The entity treated a Pennsylvania resident as a nonresident and withheld. Context beyond the document catches it.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "PA"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 40000,
+    "RESIDENT_STATE|PA|state_tax_withheld": 1228
+  },
+  "expected_flags": [
+    "PLAN_BASIS_CONFLICT"
+  ]
+}

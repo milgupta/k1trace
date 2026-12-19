@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k1trace review</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1c1d1f; --muted: #62656b; --line: #dedcd6;
+    --accent: #1f5fa8; --accent-soft: #e3edf8; --err: #a8281f; --err-soft: #fbe9e7;
+    --warn: #8a5a00; --warn-soft: #fbf1d9; --ok: #1d6b3a; --ok-soft: #e4f3e9;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16171a; --panel: #1f2125; --ink: #e9e9e6; --muted: #a0a4ab; --line: #34373d;
+      --accent: #7fb2ee; --accent-soft: #223247; --err: #f0958c; --err-soft: #3d2422;
+      --warn: #e5b85c; --warn-soft: #3a3020; --ok: #7fcf9b; --ok-soft: #1e3327;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+           padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 16px; margin: 0 8px 0 0; letter-spacing: .01em; }
+  select, button { font: inherit; color: var(--ink); background: var(--panel);
+                   border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+  button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .spacer { flex: 1; }
+  .summary { padding: 10px 20px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .summary b { color: var(--ink); font-weight: 600; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; padding: 16px 20px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  section > h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+                 margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .page-title { font-weight: 600; padding: 10px 14px 4px; }
+  .src { display: flex; gap: 10px; padding: 2px 14px; font-family: var(--mono); font-size: 12.5px; cursor: pointer; }
+  .src .n { color: var(--muted); width: 22px; text-align: right; flex: none; user-select: none; }
+  .src:hover { background: var(--accent-soft); }
+  .src.used { border-left: 3px solid var(--line); padding-left: 11px; }
+  .src.hit { background: var(--accent-soft); border-left: 3px solid var(--accent); padding-left: 11px; }
+  .src.unused-amount { border-left: 3px solid var(--warn); padding-left: 11px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  td { padding: 7px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr.row { cursor: pointer; } tr.row:hover { background: var(--accent-soft); }
+  tr.row.hit { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  td.field { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; min-width: 190px; }
+  td.small { white-space: nowrap; font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
+  .pill.err { background: var(--err-soft); color: var(--err); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.info { background: var(--accent-soft); color: var(--accent); } .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.state { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .wrong { color: var(--err); font-weight: 600; }
+  .block { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .block:last-child { border-bottom: 0; }
+  .block p { margin: 2px 0; } .muted { color: var(--muted); } .small { font-size: 12.5px; }
+  a { color: var(--accent); word-break: break-all; }
+  .stack { display: grid; gap: 16px; align-content: start; }
+  .detail { min-height: 96px; }
+  pre { margin: 0; padding: 12px 14px; font-family: var(--mono); font-size: 12px; overflow-x: auto; white-space: pre; }
+  dialog { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); max-width: min(960px, 94vw); padding: 0; }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <h1>k1trace</h1>
+  <label for="case" class="muted">Case</label>
+  <select id="case"></select>
+  <div class="seg" role="group" aria-label="Router">
+    <button id="r-planned" aria-pressed="true">Planned router</button>
+    <button id="r-naive" aria-pressed="false">Naive router</button>
+  </div>
+  <span class="spacer"></span>
+  <button id="eval">Run evaluation</button>
+</header>
+<div class="summary" id="summary"></div>
+<main>
+  <section aria-label="Source packet">
+    <h2>Source packet</h2>
+    <div id="packet"></div>
+  </section>
+  <div class="stack">
+    <section aria-label="Selected item">
+      <h2>Why this value is here</h2>
+      <div class="detail" id="detail"><div class="block muted">Select a worksheet field or a line of the packet.</div></div>
+    </section>
+    <section aria-label="Worksheet"><h2>Worksheet draft</h2>
+      <table><thead><tr><th>Worksheet</th><th>State</th><th>Field</th><th style="text-align:right">Amount</th><th>Check</th></tr></thead>
+      <tbody id="entries"></tbody></table>
+    </section>
+    <section aria-label="Flags"><h2>Flags for the reviewer</h2><div id="flags"></div></section>
+    <section aria-label="Plan"><h2>Plan (decided before any field was filled)</h2><div id="plan"></div></section>
+  </div>
+</main>
+<dialog id="dlg"><div class="dlg-head"><strong>Evaluation</strong><button id="dlg-close">Close</button></div><pre id="dlg-body">Running...</pre></dialog>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const fmt = (n) => (n < 0 ? "(" + Math.abs(n).toLocaleString("en-US") + ")" : n.toLocaleString("en-US"));
+const lineId = (c) => c.page + ":" + c.line;
+let data = null, router = "planned";
+
+async function getJSON(url) { const r = await fetch(url); return r.json(); }
+
+function draft() { return data[router]; }
+
+function keyOf(e) { return e.worksheet + "|" + e.state + "|" + e.field; }
+
+function totals(entries) { const m = {}; for (const e of entries) m[keyOf(e)] = (m[keyOf(e)] || 0) + e.amount; return m; }
+
+function clearHits() { document.querySelectorAll(".hit").forEach((n) => n.classList.remove("hit")); }
+
+function ruleBlock(ruleId) {
+  const [st, ...rest] = ruleId.split("."); const key = rest.join(".");
+  const src = data.rules[st] && data.rules[st].sources && data.rules[st].sources[key];
+  const p = el("p", "small");
+  p.append(el("span", "pill state", ruleId), " ");
+  if (src && src.url) {
+    p.append(el("span", "pill " + (src.level === "read" ? "ok" : "warn"), src.level), " ");
+    const a = el("a", "", src.url); a.href = src.url; a.target = "_blank"; a.rel = "noopener"; p.append(a);
+  } else if (src) {
+    p.append(el("span", "pill warn", "unverified"), " no official source found; a person decides");
+  }
+  return p;
+}
+
+function showEntry(e, row) {
+  clearHits(); row.classList.add("hit");
+  for (const c of e.cites) { const n = document.querySelector('[data-line="' + lineId(c) + '"]'); if (n) { n.classList.add("hit"); n.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
+  const d = $("detail"); d.replaceChildren();
+  const b = el("div", "block");
+  b.append(el("p", "", e.why));
+  const want = data.expected[keyOf(e)], got = totals(draft().entries)[keyOf(e)];
+  if (want === undefined) b.append(el("p", "wrong", "The hand-worked answer has no value in this field."));
+  else if (want !== got) b.append(el("p", "wrong", "The hand-worked answer for this field is " + fmt(want) + "."));
+  for (const c of e.cites) b.append(el("p", "small muted", "Source: page " + c.page + " (" + c.page_title + "), line " + c.line + ": " + c.text));
+  if (!e.cites.length) b.append(el("p", "wrong", "No source line."));
+  for (const r of e.rule_ids) b.append(ruleBlock(r));
+  d.append(b);
+}
+
+function showLine(c, node) {
+  clearHits(); node.classList.add("hit");
+  const users = draft().entries.filter((e) => e.cites.some((x) => lineId(x) === lineId(c)));
+  document.querySelectorAll("tr.row").forEach((tr) => { if (users.some((e) => keyOf(e) === tr.dataset.key)) tr.classList.add("hit"); });
+  const d = $("detail"); d.replaceChildren();
+  const b = el("div", "block");
+  b.append(el("p", "", "Page " + c.page + ", line " + c.line + ": " + c.text));
+  if (users.length) for (const e of users) b.append(el("p", "small", "Feeds " + e.worksheet + " / " + e.state + " / " + e.field + " = " + fmt(e.amount)));
+  else b.append(el("p", "small muted", "No worksheet field uses this line."));
+  const fl = draft().flags.filter((f) => f.cites.some((x) => lineId(x) === lineId(c)));
+  for (const f of fl) b.append(el("p", "small", f.severity.toUpperCase() + " " + f.code + ": " + f.message));
+  d.append(b);
+}
+
+function render() {
+  const dr = draft(), p = data.packet;
+  const errs = dr.flags.filter((f) => f.severity === "error").length, warns = dr.flags.filter((f) => f.severity === "warn").length;
+  const got = totals(dr.entries); const keys = Object.keys(data.expected);
+  const right = keys.filter((k) => got[k] === data.expected[k]).length;
+  const extra = Object.keys(got).filter((k) => !(k in data.expected)).length;
+  const s = $("summary"); s.replaceChildren();
+  s.append(el("b", "", data.title), " \u00b7 " + p.entity + " (" + p.type + ", EIN " + p.ein + "), tax year " + p.year + " \u00b7 client resident state ", el("b", "", data.context.resident_state),
+    " \u00b7 fields matching the hand-worked answer: ", el("b", "", right + "/" + keys.length), extra ? " (+" + extra + " that should not be there)" : "",
+    " \u00b7 ", el("span", "pill " + (errs ? "err" : "ok"), errs + " error" + (errs === 1 ? "" : "s")), " ", el("span", "pill " + (warns ? "warn" : "ok"), warns + " for review"));
+  if (data.why) { const w = el("div", "small"); w.textContent = data.why; s.append(w); }
+
+  const used = new Set(); dr.entries.forEach((e) => e.cites.forEach((c) => used.add(lineId(c))));
+  const unrouted = new Set(); dr.flags.filter((f) => f.code === "AMOUNT_NOT_ROUTED" || f.code === "STATE_INCOME_OMITTED" || f.code === "LINE_NOT_UNDERSTOOD").forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
+  const pk = $("packet"); pk.replaceChildren();
+  for (const page of p.pages) {
+    pk.append(el("div", "page-title", "Page " + page.page + " \u00b7 " + page.title + " \u00b7 " + page.year));
+    page.lines.forEach((text, i) => {
+      const c = { page: page.page, line: i + 1, text: text };
+      const row = el("div", "src" + (unrouted.has(lineId(c)) ? " unused-amount" : used.has(lineId(c)) ? " used" : ""));
+      row.dataset.line = lineId(c); row.tabIndex = 0; row.setAttribute("role", "button");
+      row.append(el("span", "n", String(i + 1)), el("span", "", text));
+      row.onclick = () => showLine(c, row); row.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showLine(c, row); } };
+      pk.append(row);
+    });
+  }
+
+  const tb = $("entries"); tb.replaceChildren();
+  for (const e of dr.entries) {
+    const tr = el("tr", "row"); tr.dataset.key = keyOf(e); tr.tabIndex = 0;
+    const want = data.expected[keyOf(e)]; const ok = want !== undefined && want === got[keyOf(e)];
+    tr.append(el("td", "small", e.worksheet)); const st = el("td"); st.append(el("span", "pill state", e.state)); tr.append(st);
+    tr.append(el("td", "field", e.field), el("td", "num", fmt(e.amount)));
+    const chk = el("td"); chk.append(el("span", "pill " + (ok ? "ok" : "err"), ok ? "matches" : "differs")); tr.append(chk);
+    tr.onclick = () => showEntry(e, tr); tr.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showEntry(e, tr); } };
+    tb.append(tr);
+  }
+  for (const k of keys.filter((k) => !(k in got))) {
+    const [w, stt, f] = k.split("|"); const tr = el("tr");
+    tr.append(el("td", "small", w)); const st = el("td"); st.append(el("span", "pill state", stt)); tr.append(st);
+    tr.append(el("td", "field", f), el("td", "num wrong", "missing " + fmt(data.expected[k])));
+    const chk = el("td"); chk.append(el("span", "pill err", "missing")); tr.append(chk); tb.append(tr);
+  }
+
+  const fl = $("flags"); fl.replaceChildren();
+  if (!dr.flags.length) fl.append(el("div", "block muted", "No flags."));
+  const order = { error: 0, warn: 1, info: 2 };
+  for (const f of [...dr.flags].sort((a, b) => order[a.severity] - order[b.severity])) {
+    const b = el("div", "block"); const head = el("p");
+    head.append(el("span", "pill " + (f.severity === "error" ? "err" : f.severity), f.severity), " ", el("span", "pill state", f.state), " ", el("span", "small muted", f.code));
+    b.append(head, el("p", "", f.message));
+    if (f.cites.length) b.append(el("p", "small muted", "Source: " + f.cites.map((c) => "page " + c.page + " line " + c.line).join(", ")));
+    fl.append(b);
+  }
+
+  const pl = $("plan"); pl.replaceChildren();
+  if (!dr.plan) pl.append(el("div", "block muted", "The naive router has no planning step. It fills fields as it meets them."));
+  else dr.plan.steps.forEach((stp, i) => {
+    const b = el("div", "block"); const head = el("p");
+    head.append(el("span", "pill state", stp.state), " ", el("span", "small muted", (i + 1) + ". " + stp.decision));
+    if (stp.needs_judgment) head.append(" ", el("span", "pill warn", "needs judgment"));
+    b.append(head, el("p", "", stp.explanation));
+    for (const r of stp.rule_ids) if (data.rules[r.split(".")[0]]) b.append(ruleBlock(r));
+    pl.append(b);
+  });
+  $("detail").replaceChildren(el("div", "block muted", "Select a worksheet field or a line of the packet."));
+}
+
+async function load(name) { data = await getJSON("/api/case/" + encodeURIComponent(name)); render(); }
+
+function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", String(r === "planned")); $("r-naive").setAttribute("aria-pressed", String(r === "naive")); if (data) render(); }
+
+(async function init() {
+  const cases = await getJSON("/api/cases");
+  for (const c of cases) { const o = el("option", "", c.name.replace(/_/g, " ") + " \u00b7 " + c.title); o.value = c.name; $("case").append(o); }
+  $("case").onchange = (e) => load(e.target.value);
+  $("r-planned").onclick = () => setRouter("planned"); $("r-naive").onclick = () => setRouter("naive");
+  $("dlg-close").onclick = () => $("dlg").close();
+  $("eval").onclick = async () => {
+    $("dlg-body").textContent = "Running..."; $("dlg").showModal();
+    const r = await getJSON("/api/eval"); const s = r.eval.summary, m = r.mutations;
+    const lines = ["CASES", "Planned router: " + s.planned_exact_cases + "/" + s.cases + " cases exact, " + s.planned_fields_right + "/" + s.fields + " fields",
+      "Naive router:   " + s.naive_exact_cases + "/" + s.cases + " cases exact, " + s.naive_fields_right + "/" + s.fields + " fields",
+      "Wrong naive drafts: " + s.naive_wrong_cases + " (blocked by an error flag: " + s.naive_wrong_caught_by_checks + ", warning only: " + s.naive_wrong_warned_only + ", missed: " + s.naive_wrong_missed + ")",
+      "False alarms on correct drafts: " + s.false_alarms_on_correct_drafts, "",
+      "MUTATION TEST (damage applied to correct drafts)", "kind".padEnd(28) + "tried  error  warn  missed"];
+    for (const [k, t] of Object.entries(m.by_kind)) lines.push(k.padEnd(28) + String(t.tried).padStart(5) + String(t.error).padStart(7) + String(t.warn).padStart(6) + String(t.missed).padStart(8));
+    lines.push("total".padEnd(28) + String(m.total.tried).padStart(5) + String(m.total.error).padStart(7) + String(m.total.warn).padStart(6) + String(m.total.missed).padStart(8));
+    $("dlg-body").textContent = lines.join("\n");
+  };
+  if (cases.length) load(cases[0].name);
+})();
+</script>
+</body>
+</html>

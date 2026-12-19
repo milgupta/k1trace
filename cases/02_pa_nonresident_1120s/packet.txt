@@ -1,0 +1,12 @@
+=== PAGE 1 | Schedule K-1 (Form 1120-S) | 2025 ===
+Entity: Allegheny Tool & Die Inc
+EIN: 25-1112223
+Shareholder: Jordan Avery
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 61,900
+Box 4 | Interest income | 420
+Box 16d | Distributions | 18,000
+=== PAGE 2 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | 61,900
+Withholding | 1,900

@@ -1,0 +1,17 @@
+{
+  "title": "California PTE credit, packet silent on the prepayment",
+  "why": "Nothing in the packet says whether the prepayment was made. The draft is filled but the question is raised.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 120000,
+    "STATE_AMOUNTS|CA|state_use_amount:business": 120000,
+    "STATE_AMOUNTS|CA|ptet_credit": 11160
+  },
+  "expected_flags": [
+    "PLAN_PTET_TIMELINESS_UNKNOWN"
+  ]
+}

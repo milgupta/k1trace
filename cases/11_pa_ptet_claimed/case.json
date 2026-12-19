@@ -1,0 +1,18 @@
+{
+  "title": "A footnote claims a Pennsylvania PTET",
+  "why": "Pennsylvania has no elective PTET in the rule file. The amount must not become a credit.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MD"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 50000,
+    "STATE_AMOUNTS|PA|state_use_amount:business": 50000,
+    "STATE_AMOUNTS|PA|state_tax_withheld": 1535
+  },
+  "expected_flags": [
+    "PLAN_PTET_NOT_AVAILABLE",
+    "AMOUNT_NOT_ROUTED"
+  ]
+}

@@ -1,0 +1,29 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Continental Logistics Fund LP
+EIN: 36-8080801
+Partner: Dana Whitfield
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 300,000
+Box 5 | Interest income | 6,000
+Box 9a | Net long-term capital gain (loss) | 45,000
+=== PAGE 2 | CA Schedule K-1 (565) | 2025 ===
+Basis: resident
+Income | business | 90,000
+Addition | state tax deducted | 4,100
+=== PAGE 3 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | 60,000
+Income | net gain on property | 9,000
+Withholding | 2,118
+=== PAGE 4 | NY IT-204-IP | 2025 ===
+Basis: nonresident
+Income | business | 75,000
+PTET credit | 5,138
+=== PAGE 5 | IL Schedule K-1-P | 2025 ===
+Basis: nonresident
+Income | business | 45,000
+Withholding | 2,228
+=== PAGE 6 | MN Schedule KPI | 2025 ===
+Basis: nonresident
+Income | business | 30,000
+Composite tax | 2,955

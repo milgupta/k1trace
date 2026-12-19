@@ -1,0 +1,15 @@
+{
+  "title": "Maryland resident with a Maryland PTE credit",
+  "why": "Resident path: the supplement supplies a credit and an addback, and nothing goes in the nonresident grid.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MD"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 80000,
+    "RESIDENT_STATE|MD|ptet_credit": 7000,
+    "RESIDENT_STATE|MD|addition:pte tax credit addback": 7000
+  },
+  "expected_flags": []
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Client moved from New York to Michigan mid-year",
+  "why": "A residency change comes from the client, not the K-1, and no K-1 can allocate a part year.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI",
+    "moved_from": "NY",
+    "move_date": "2025-07-01"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 110000,
+    "STATE_AMOUNTS|NY|state_use_amount:business": 110000
+  },
+  "expected_flags": [
+    "PLAN_PART_YEAR_RESIDENT",
+    "PLAN_BASIS_CONFLICT"
+  ]
+}

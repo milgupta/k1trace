@@ -1,0 +1,21 @@
+{
+  "title": "PA classes kept apart: a business loss and a gain",
+  "why": "Pennsylvania does not let a loss in one class offset a gain in another, so each class needs its own row.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "IL"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": -12400,
+    "FED_K1_1065|US|net_rental_real_estate": 8000,
+    "FED_K1_1065|US|net_long_term_gain": 30000,
+    "STATE_AMOUNTS|PA|state_use_amount:business": -12400,
+    "STATE_AMOUNTS|PA|state_use_amount:net gain on property": 30000,
+    "STATE_AMOUNTS|PA|state_use_amount:rents and royalties": 8000,
+    "STATE_AMOUNTS|PA|state_tax_withheld": 1167
+  },
+  "expected_flags": [
+    "PLAN_OTHER_STATE_TAX_CREDIT"
+  ]
+}

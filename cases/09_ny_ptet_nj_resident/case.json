@@ -1,0 +1,18 @@
+{
+  "title": "New York PTET credit, New Jersey resident",
+  "why": "The PTET credit routes to a different place than the ordinary income from the same entity.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "NJ"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 200000,
+    "FED_K1_1065|US|guaranteed_payments": 40000,
+    "STATE_AMOUNTS|NY|state_use_amount:business": 240000,
+    "STATE_AMOUNTS|NY|ptet_credit": 16440
+  },
+  "expected_flags": [
+    "PLAN_OTHER_STATE_TAX_CREDIT"
+  ]
+}

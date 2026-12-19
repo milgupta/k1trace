@@ -1,0 +1,14 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Susquehanna Holdings LLC
+EIN: 23-9876501
+Partner: Priya Nair
+Final K-1: No
+Box 1 | Ordinary business income (loss) | (12,400)
+Box 2 | Net rental real estate income (loss) | 8,000
+Box 9a | Net long-term capital gain (loss) | 30,000
+=== PAGE 2 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | (12,400)
+Income | net gain on property | 30,000
+Income | rents and royalties | 8,000
+Withholding | 1,167

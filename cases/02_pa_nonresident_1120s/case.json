@@ -1,0 +1,19 @@
+{
+  "title": "PA-sourced income, Michigan resident, S corporation",
+  "why": "The second failure in the post: withholding captured, sourced income left out.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1120S|US|ordinary_income_scorp": 61900,
+    "FED_K1_1120S|US|interest": 420,
+    "FED_K1_1120S|US|distributions": 18000,
+    "STATE_AMOUNTS|PA|state_use_amount:business": 61900,
+    "STATE_AMOUNTS|PA|state_tax_withheld": 1900
+  },
+  "expected_flags": [
+    "PLAN_OTHER_STATE_TAX_CREDIT"
+  ]
+}

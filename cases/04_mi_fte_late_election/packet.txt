@@ -1,0 +1,9 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Huron Street Capital LLC
+EIN: 38-5550142
+Partner: Sam Okafor
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 84,000
+Box 14a | Net earnings from self-employment | 84,000
+=== PAGE 2 | Statement: supplemental information | 2025 ===
+The partnership elected the Michigan flow-through entity tax on 2026-09-10 for tax year 2025. Partner's allocated share of FTE tax paid: 3,570

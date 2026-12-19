@@ -1,0 +1,11 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Hudson Yards Consulting LLP
+EIN: 13-4455667
+Partner: Dana Whitfield
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 200,000
+Box 4c | Guaranteed payments, total | 40,000
+=== PAGE 2 | NY IT-204-IP | 2025 ===
+Basis: nonresident
+Income | business | 240,000
+PTET credit | 16,440

@@ -1,0 +1,19 @@
+{
+  "title": "PA-sourced income, Michigan resident, partnership",
+  "why": "The first failure in Accrual's K-1 post: PA income entered on federal lines instead of the state grid.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 84310,
+    "FED_K1_1065|US|interest_income": 1150,
+    "FED_K1_1065|US|distributions_cash": 30000,
+    "STATE_AMOUNTS|PA|state_use_amount:business": 84310,
+    "STATE_AMOUNTS|PA|state_tax_withheld": 2588
+  },
+  "expected_flags": [
+    "PLAN_OTHER_STATE_TAX_CREDIT"
+  ]
+}

@@ -1,0 +1,10 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Keystone Freight Partners LP
+EIN: 23-4567890
+Partner: Priya Nair
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 40,000
+=== PAGE 2 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | 40,000
+Withholding | 1,228

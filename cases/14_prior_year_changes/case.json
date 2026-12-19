@@ -1,0 +1,34 @@
+{
+  "title": "A state and a PTET credit vanish since last year",
+  "why": "Last year's return is the baseline. A missing Pennsylvania schedule and a dropped New York credit are both raised.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI",
+    "prior_year": [
+      {
+        "ein": "13-4455667",
+        "tax_year": 2024,
+        "federal": {
+          "1": 40000
+        },
+        "states": {
+          "NY": 30000,
+          "PA": 10000
+        },
+        "ptet_states": [
+          "NY"
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 95000,
+    "STATE_AMOUNTS|NY|state_use_amount:business": 95000
+  },
+  "expected_flags": [
+    "PLAN_STATE_DROPPED_SINCE_PRIOR_YEAR",
+    "PLAN_PTET_DROPPED_SINCE_PRIOR_YEAR",
+    "PRIOR_YEAR_VARIANCE"
+  ]
+}

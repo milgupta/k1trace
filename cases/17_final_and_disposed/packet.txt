@@ -1,0 +1,7 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Great Lakes Solar Partners LP
+EIN: 38-2224446
+Partner: Lee Carter
+Final K-1: Yes
+Box 1 | Ordinary business income (loss) | (6,500)
+Box 19a | Distributions, cash | 52,000

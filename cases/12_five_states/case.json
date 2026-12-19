@@ -1,0 +1,28 @@
+{
+  "title": "One K-1, five states, California resident",
+  "why": "Accrual's post says clients with many K-1s often span five or more states. Each state takes a different path.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "CA"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 300000,
+    "FED_K1_1065|US|interest_income": 6000,
+    "FED_K1_1065|US|net_long_term_gain": 45000,
+    "RESIDENT_STATE|CA|addition:state tax deducted": 4100,
+    "STATE_AMOUNTS|PA|state_use_amount:business": 60000,
+    "STATE_AMOUNTS|PA|state_use_amount:net gain on property": 9000,
+    "STATE_AMOUNTS|PA|state_tax_withheld": 2118,
+    "STATE_AMOUNTS|NY|state_use_amount:business": 75000,
+    "STATE_AMOUNTS|NY|ptet_credit": 5138,
+    "STATE_AMOUNTS|IL|state_use_amount:business": 45000,
+    "STATE_AMOUNTS|IL|state_tax_withheld": 2228,
+    "STATE_AMOUNTS|MN|state_use_amount:business": 30000,
+    "STATE_AMOUNTS|MN|composite_tax_paid": 2955
+  },
+  "expected_flags": [
+    "PLAN_COMPOSITE_RETURN",
+    "PLAN_OTHER_STATE_TAX_CREDIT"
+  ]
+}

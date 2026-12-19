@@ -1,0 +1,15 @@
+{
+  "title": "Single-state K-1 with nothing unusual",
+  "why": "A control case. Both routers should get it right and no flag should fire.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1120S|US|ordinary_income_scorp": 48200,
+    "FED_K1_1120S|US|dividends_ordinary": 300,
+    "FED_K1_1120S|US|dividends_qualified": 300
+  },
+  "expected_flags": []
+}

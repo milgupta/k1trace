@@ -1,0 +1,17 @@
+{
+  "title": "California PTE credit, 2026 prepayment short",
+  "why": "From 2026 the election stands but the credit is reduced, so the system has to check funding, not just existence.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 120000,
+    "STATE_AMOUNTS|CA|state_use_amount:business": 120000,
+    "STATE_AMOUNTS|CA|ptet_credit": 11160
+  },
+  "expected_flags": [
+    "PLAN_PTET_CREDIT_REDUCED"
+  ]
+}

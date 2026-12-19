@@ -1,0 +1,11 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Chesapeake Marine Services LLC
+EIN: 52-7001234
+Partner: Lee Carter
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 80,000
+=== PAGE 2 | MD Schedule K-1 (510/511) | 2025 ===
+Basis: resident
+Income | business | 80,000
+PTET credit | 7,000
+Addition | pte tax credit addback | 7,000

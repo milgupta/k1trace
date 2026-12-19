@@ -1,0 +1,12 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Marin Bay Advisors LLC
+EIN: 94-3020011
+Partner: Sam Okafor
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 120,000
+=== PAGE 2 | CA Schedule K-1 (568) | 2025 ===
+Basis: nonresident
+Income | business | 120,000
+PTET credit | 11,160
+=== PAGE 3 | Statement: PTE elective tax | 2025 ===
+California pass-through entity elective tax: election made and the June 15 prepayment was paid timely. Partner share 11,160

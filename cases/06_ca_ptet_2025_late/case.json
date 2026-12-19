@@ -1,0 +1,17 @@
+{
+  "title": "California PTE credit, 2025 prepayment missed",
+  "why": "Through 2025 a missed June 15 prepayment bars the election, so the credit on the K-1 may not exist.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 120000,
+    "STATE_AMOUNTS|CA|state_use_amount:business": 120000,
+    "STATE_AMOUNTS|CA|ptet_credit": 11160
+  },
+  "expected_flags": [
+    "PLAN_PTET_ELECTION_MAY_BE_INVALID"
+  ]
+}

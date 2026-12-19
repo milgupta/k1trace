@@ -1,0 +1,177 @@
+{
+  "_about": {
+    "what": "State rules the planner reads. Tax year 2025 focus, with known 2026 changes.",
+    "checked_on": "2026-12-19",
+    "verification_levels": {
+      "read": "I read the statement in the official page or PDF.",
+      "snippet": "Seen only in a search excerpt of the official URL. Re-check before relying on it.",
+      "unverified": "No official source found. The planner treats it as unknown and asks a person."
+    },
+    "warning": "Written by a student, not a CPA. Every rule needs review by a licensed preparer before use on a real return."
+  },
+  "MI": {
+    "name": "Michigan",
+    "ptet": {
+      "exists": true,
+      "name": "flow-through entity (FTE) tax",
+      "active_years": [[2021, null]],
+      "benefit": "refundable_credit",
+      "claim_form": "Schedule FTE (Form 6072), to MI-1040",
+      "late_election_allowed": true,
+      "election_window": "through the last day of the 9th month after year end, for tax years beginning on or after 2024-01-01 (2024 PA 216)",
+      "addback": "Member's share of FTE tax deducted federally is added back on Schedule 1."
+    },
+    "nonresident": {"income_classes": false, "composite": "Form 807", "withholding": "Flow-through withholding was repealed."},
+    "other_state_credit": {"allows_other_state_ptet": "unverified"},
+    "flat_rate_pct": 4.25,
+    "sources": {
+      "ptet.years": {"level": "snippet", "url": "https://www.michigan.gov/taxes/business-taxes/flowthrough-entity-tax/frequently-asked-questions"},
+      "ptet.benefit": {"level": "snippet", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2025/6072.pdf"},
+      "ptet.election": {"level": "snippet", "url": "https://www.michigan.gov/treasury/reference/taxpayer-notices/2025/02/03/2024-pa-216-amends-flow-through-entity-tax"},
+      "modifications": {"level": "snippet", "url": "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/IIT/TY2025/Schedule-1-Instr.pdf"},
+      "nonresident.composite": {"level": "snippet", "url": "https://www.michigan.gov/taxes/questions/iit/composite"},
+      "other_state_credit": {"level": "unverified", "url": ""}
+    }
+  },
+  "CA": {
+    "name": "California",
+    "ptet": {
+      "exists": true,
+      "name": "pass-through entity elective tax",
+      "active_years": [[2021, 2030]],
+      "benefit": "nonrefundable_credit",
+      "claim_form": "Form FTB 3804-CR (5-year carryover)",
+      "rate_pct": 9.3,
+      "prepayment": {
+        "due": "June 15 of the tax year",
+        "bars_election_through": 2025,
+        "reduction_from": 2026,
+        "reduction_pct_of_unpaid_share": 12.5
+      }
+    },
+    "nonresident": {"income_classes": false, "withholding": "7% on CA-source distributions to domestic nonresident partners; Form 592-B.", "composite": "group Form 540NR"},
+    "other_state_credit": {"allows_other_state_ptet": "yes, if R&TC 18001/18006 requirements are met (Schedule S)"},
+    "sources": {
+      "ptet.years": {"level": "snippet", "url": "https://www.ftb.ca.gov/file/business/credits/pass-through-entity-elective-tax/index.html"},
+      "ptet.benefit": {"level": "snippet", "url": "https://www.ftb.ca.gov/forms/2025/2025-3804-cr-instructions.html"},
+      "ptet.prepayment": {"level": "snippet", "url": "https://www.ftb.ca.gov/file/business/credits/pass-through-entity-elective-tax/help.html"},
+      "nonresident.withholding": {"level": "snippet", "url": "https://www.ftb.ca.gov/forms/2025/2025-565-booklet.html"},
+      "other_state_credit": {"level": "snippet", "url": "https://www.ftb.ca.gov/forms/2024/2024-540-s-instructions.html"}
+    }
+  },
+  "NY": {
+    "name": "New York",
+    "ptet": {
+      "exists": true,
+      "name": "pass-through entity tax (PTET)",
+      "active_years": [[2021, null]],
+      "benefit": "refundable_credit",
+      "claim_form": "Form IT-653",
+      "election_window": "online, January 1 to March 15 of the tax year",
+      "addback": "IT-225 addition A-219 equal to the PTET credit claimed."
+    },
+    "nonresident": {"income_classes": false},
+    "other_state_credit": {"allows_other_state_ptet": "yes, for taxes on New York's list of substantially similar PTE taxes"},
+    "sources": {
+      "ptet.years": {"level": "read", "url": "https://www.tax.ny.gov/bus/ptet/"},
+      "ptet.benefit": {"level": "read", "url": "https://www.tax.ny.gov/bus/ptet/faq.htm"},
+      "ptet.election": {"level": "read", "url": "https://www.tax.ny.gov/bus/ptet/"},
+      "other_state_credit": {"level": "read", "url": "https://www.tax.ny.gov/bus/ptet/substantially-similar.htm"}
+    }
+  },
+  "PA": {
+    "name": "Pennsylvania",
+    "ptet": {"exists": false, "note": "No elective PTET found in Pennsylvania guidance (a negative, so marked unverified)."},
+    "nonresident": {
+      "income_classes": true,
+      "class_note": "A loss in one class cannot offset a gain in another.",
+      "form": "PA Schedule NRK-1 for nonresidents, RK-1 for residents",
+      "withholding": "3.07% nonresident withholding, NRK-1 line 6, claimed on PA-40 line 17.",
+      "composite": "PA-40 NRC"
+    },
+    "other_state_credit": {"allows_other_state_ptet": "no for partnership partners; only S corporation shareholders (Schedule G-L)"},
+    "flat_rate_pct": 3.07,
+    "sources": {
+      "ptet.years": {"level": "unverified", "url": ""},
+      "nonresident.sourced": {"level": "read", "url": "https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/pass-through-entities"},
+      "nonresident.withholding": {"level": "snippet", "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/partnerships-s-corps-llcs/documents/2025/2025_pa-20s-pa-65nw.pdf"},
+      "other_state_credit": {"level": "read", "url": "https://revenue-pa.custhelp.com/app/answers/detail/a_id/3618"}
+    }
+  },
+  "MD": {
+    "name": "Maryland",
+    "ptet": {
+      "exists": true,
+      "name": "electing pass-through entity tax",
+      "active_years": [[2020, null]],
+      "benefit": "credit_with_addback",
+      "claim_form": "Form 502CR Part CC, from MD Schedule K-1 (510/511) Part D",
+      "rate_note": "2025: 8.75% on individual members' shares, 8.25% on entity members' shares.",
+      "addback": "The member adds the credit back to income."
+    },
+    "nonresident": {"income_classes": false},
+    "other_state_credit": {"allows_other_state_ptet": "yes (Form 502CR Part A), with an addback"},
+    "sources": {
+      "ptet.years": {"level": "read", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/pte-booklet-511.pdf"},
+      "ptet.benefit": {"level": "snippet", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf"},
+      "other_state_credit": {"level": "snippet", "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf"}
+    }
+  },
+  "MN": {
+    "name": "Minnesota",
+    "ptet": {
+      "exists": true,
+      "name": "pass-through entity (PTE) tax",
+      "active_years": [[2021, 2027]],
+      "years_note": "The tax was set to end after 2025 and was then extended for tax years beginning after 2025-12-31 and before 2028. A rule like this is why years are data.",
+      "benefit": "refundable_credit",
+      "claim_form": "Schedule KPI line 33, to Schedule M1REF",
+      "rate_pct": 9.85,
+      "addback": "State taxes deducted are added back (KPI line 2)."
+    },
+    "nonresident": {"income_classes": false, "composite": "KPI line 54", "withholding": "KPI line 55, to Schedule M1W"},
+    "other_state_credit": {"allows_other_state_ptet": "yes (M.S. 290.06 subd. 23a)"},
+    "sources": {
+      "ptet.years": {"level": "read", "url": "https://www.revenue.state.mn.us/pass-through-entity-pte-tax"},
+      "ptet.benefit": {"level": "read", "url": "https://www.revenue.state.mn.us/sites/default/files/2025-12/kpi-25.pdf"},
+      "other_state_credit": {"level": "read", "url": "https://www.revenue.state.mn.us/pass-through-entity-pte-tax"}
+    }
+  },
+  "NJ": {
+    "name": "New Jersey",
+    "ptet": {
+      "exists": true,
+      "name": "business alternative income tax (BAIT)",
+      "active_years": [[2020, null]],
+      "benefit": "refundable_credit",
+      "claim_form": "Schedule PTE-K-1, via Schedule NJ-BUS-1",
+      "election_window": "by the original PTE-100 due date"
+    },
+    "nonresident": {"income_classes": false, "composite": "NJ-1080-C"},
+    "other_state_credit": {"allows_other_state_ptet": "yes, for listed substantially similar taxes"},
+    "sources": {
+      "ptet.years": {"level": "read", "url": "https://www.nj.gov/treasury/taxation/baitpte/"},
+      "ptet.benefit": {"level": "read", "url": "https://www.nj.gov/treasury/taxation/baitpte/baitpte-faq.shtml"},
+      "other_state_credit": {"level": "read", "url": "https://www.nj.gov/treasury/taxation/baitpte/baitpte-faq.shtml"}
+    }
+  },
+  "IL": {
+    "name": "Illinois",
+    "ptet": {
+      "exists": true,
+      "name": "pass-through entity (PTE) tax",
+      "active_years": [[2021, null]],
+      "benefit": "credit",
+      "claim_form": "Schedule K-1-P line 53a, to IL-1040",
+      "rate_pct": 4.95
+    },
+    "nonresident": {"income_classes": false, "withholding": "Pass-through withholding, K-1-P line 55."},
+    "other_state_credit": {"allows_other_state_ptet": "yes, for substantially similar taxes (Schedule CR)"},
+    "flat_rate_pct": 4.95,
+    "sources": {
+      "ptet.years": {"level": "read", "url": "https://tax.illinois.gov/research/publications/pubs/pass-through-information.html"},
+      "ptet.benefit": {"level": "read", "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/incometax/documents/currentyear/business/miscellaneous/schedule-k-1-p-2-instr.pdf"},
+      "other_state_credit": {"level": "snippet", "url": "https://tax.illinois.gov/forms/incometax/currentyear/individual/il-1040-schedule-cr-instr.html"}
+    }
+  }
+}

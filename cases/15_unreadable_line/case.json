@@ -1,0 +1,18 @@
+{
+  "title": "A line the reader cannot interpret",
+  "why": "Nothing is dropped silently. The line is shown to the reviewer.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 22000,
+    "FED_K1_1065|US|unmapped_box_13": 1900,
+    "STATE_AMOUNTS|IL|state_use_amount:business": 22000
+  },
+  "expected_flags": [
+    "LINE_NOT_UNDERSTOOD",
+    "FED_BOX_UNMAPPED"
+  ]
+}

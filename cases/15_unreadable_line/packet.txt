@@ -1,0 +1,11 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Great Lakes Solar Partners LP
+EIN: 38-2224446
+Partner: Sam Okafor
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 22,000
+Box 13 | Other deductions | 1,900
+=== PAGE 2 | IL Schedule K-1-P | 2025 ===
+Basis: nonresident
+Income | business | 22,000
+See partnership agreement section 4.2 for the special allocation of depreciation

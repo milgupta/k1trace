@@ -1,0 +1,18 @@
+{
+  "title": "Michigan FTE election made after year end",
+  "why": "Michigan allows the election up to nine months after year end, so the K-1 can predate the credit.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI"
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": 84000,
+    "FED_K1_1065|US|self_employment_earnings": 84000,
+    "RESIDENT_STATE|MI|ptet_paid_pending_confirmation": 3570
+  },
+  "expected_flags": [
+    "PLAN_PTET_ELECTION_MAY_FOLLOW_K1",
+    "PLAN_PTET_NOTICE_WITHOUT_SUPPLEMENT"
+  ]
+}

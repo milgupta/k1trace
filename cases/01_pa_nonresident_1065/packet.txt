@@ -1,0 +1,12 @@
+=== PAGE 1 | Schedule K-1 (Form 1065) | 2025 ===
+Entity: Keystone Freight Partners LP
+EIN: 23-4567890
+Partner: Jordan Avery
+Final K-1: No
+Box 1 | Ordinary business income (loss) | 84,310
+Box 5 | Interest income | 1,150
+Box 19a | Distributions, cash | 30,000
+=== PAGE 2 | PA Schedule NRK-1 | 2025 ===
+Basis: nonresident
+Income | business | 84,310
+Withholding | 2,588

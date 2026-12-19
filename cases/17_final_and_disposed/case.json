@@ -1,0 +1,20 @@
+{
+  "title": "Final K-1 for an interest the client sold",
+  "why": "The final box and the client's own answer both change what the preparer has to do.",
+  "origin": "hand_written",
+  "approved": true,
+  "context": {
+    "resident_state": "MI",
+    "disposed_eins": [
+      "38-2224446"
+    ]
+  },
+  "expected": {
+    "FED_K1_1065|US|ordinary_business_income": -6500,
+    "FED_K1_1065|US|distributions_cash": 52000
+  },
+  "expected_flags": [
+    "PLAN_FINAL_K1",
+    "PLAN_INTEREST_DISPOSED"
+  ]
+}

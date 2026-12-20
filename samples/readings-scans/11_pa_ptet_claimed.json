@@ -1,0 +1,100 @@
+{
+ "data": {
+  "entity_name": "Lehigh Valley Brewing LP",
+  "ein": "23-3334445",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Lee Carter",
+  "owner_state": "MD",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 50000,
+    "quote": "1 Ordinary business income (loss) 50,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "PA",
+    "form_name": "Schedule NRK-1",
+    "page": 2,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 50000,
+      "quote": "1 Pennsylvania-source business income (loss) from operations 50,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": {
+     "amount": 1535,
+     "quote": "2 Pennsylvania income tax withheld for this owner 1,535"
+    },
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [
+   {
+    "state": "PA",
+    "page": 3,
+    "quote": "Pennsylvania PTET paid on the partner's behalf: 2,000",
+    "share_paid": 2000,
+    "election_date": null,
+    "paid_timely": null
+   }
+  ],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 50000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "PA",
+    "amounts": [
+     {
+      "amount": 50000,
+      "kind": "income"
+     },
+     {
+      "amount": 1535,
+      "kind": "tax_paid"
+     }
+    ]
+   },
+   {
+    "page": 3,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 2000,
+      "kind": "other"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 3.8,
+  "input_tokens": 13586,
+  "output_tokens": 629,
+  "readings": 2
+ }
+}

@@ -7,8 +7,9 @@ import sys
 from pathlib import Path
 
 from .corrections import diff, save_regression_case
-from .evaluate import (CASES_DIR, format_mutations, format_table, load_case,
-                       mutation_test, run)
+from .evaluate import (CASES_DIR, ai_eval, ai_mutation_test, format_ai_eval,
+                       format_ai_mutations, format_mutations,
+                       format_table, load_case, mutation_test, run)
 from .plan import load_rules
 from .populate import populate, populate_naive
 
@@ -74,6 +75,13 @@ def main(argv=None) -> int:
     df.add_argument("case")
     df.add_argument("--filed", default="", help="JSON map of the filed worksheet")
     df.add_argument("--save-as", default="", help="save as a regression case with this name")
+    ae = sub.add_parser("ai-eval", help="have Claude read every sample PDF and score it (uses the API)")
+    ae.add_argument("--only", default="", help="only cases whose name contains this")
+    ae.add_argument("--scans", action="store_true", help="use the image-only, photocopied versions")
+    sub.add_parser("ai-mutate", help="corrupt Claude's saved readings and count what the checks catch")
+    rd = sub.add_parser("read", help="have Claude read one K-1 PDF and explain the result")
+    rd.add_argument("pdf")
+    rd.add_argument("--home", default="", help="owner's home state; default is the address on the form")
     sv = sub.add_parser("serve", help="open the review screen")
     sv.add_argument("--port", type=int, default=8766)
     args = ap.parse_args(argv)
@@ -86,6 +94,36 @@ def main(argv=None) -> int:
         return cmd_explain(args.case, args.router)
     elif args.cmd == "diff":
         return cmd_diff(args.case, args.filed, args.save_as)
+    elif args.cmd == "ai-eval":
+        from .reader_ai import ReaderError
+        try:
+            print(format_ai_eval(ai_eval(only=args.only, scans=args.scans)))
+        except ReaderError as exc:
+            print(f"AI reader: {exc}")
+            return 1
+    elif args.cmd == "ai-mutate":
+        print("Checks only (one reading):")
+        print(format_ai_mutations(ai_mutation_test(use_second_reading=False)))
+        print("\nChecks plus a second independent reading of the page:")
+        print(format_ai_mutations(ai_mutation_test(use_second_reading=True)))
+    elif args.cmd == "read":
+        from .model import ClientContext
+        from .reader_ai import ReaderError, read_pdf
+        try:
+            packet, data, info = read_pdf(Path(args.pdf))
+        except ReaderError as exc:
+            print(f"AI reader: {exc}")
+            return 1
+        home = (args.home or data.get("owner_state") or "").upper()
+        if not home:
+            print("No home state on the form. Pass --home XX.")
+            return 1
+        draft = populate(packet, ClientContext(home))
+        print(f"Read by {info['model']} in {info['seconds']}s. Owner home state: {home}.\n")
+        for e in draft.entries:
+            print(f" {e.worksheet:<15} {e.state:<3} {e.field:<38} {e.amount:>10,}   page {e.cites[0].page}")
+        for f in draft.flags:
+            print(f" {f.severity.upper():<5} {f.code} [{f.state}] {f.message}")
     elif args.cmd == "serve":
         from .server import serve
         serve(args.port)

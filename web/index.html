@@ -140,6 +140,25 @@
   .techbar label { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
   .plain { padding: 20px 22px; font-family: var(--serif); font-size: 17px; line-height: 1.6; } .plain p { margin: 0 0 12px; } .plain b { font-family: var(--sans); font-size: 15.5px; }
   section[aria-label="Source packet"] h2 { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  /* Upload */
+  .drop { max-width: 760px; margin: 0 auto 16px; padding: 22px 20px; border: 2px dashed #b9c8e4; border-radius: 22px; background: rgba(255,255,255,.72);
+          cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--panel); } .drop.over { transform: scale(1.01); }
+  .drop .big { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; } .drop .big u { color: var(--accent); text-underline-offset: 3px; }
+  .drop .sub { color: var(--muted); font-family: var(--serif); font-size: 15px; margin-top: 4px; }
+  .drop .try { margin-top: 14px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+  .drop .try select { max-width: 300px; } .drop .try button { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  .drop.busy { cursor: progress; border-style: solid; border-color: var(--accent); }
+  .steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; font-size: 13.5px; }
+  .steps span { padding: 4px 12px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .steps span.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .steps span.on::after { content: " \2026"; }
+  .steps span.done { background: var(--ok-soft); color: var(--ok); } .steps span.done::before { content: "\2713  "; }
+  .err { color: var(--err); font-weight: 600; margin-top: 10px; }
+  .ai { margin-top: 8px; font-size: 13.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ai select { padding: 4px 8px; font-size: 13.5px; }
+  #pdf { width: 100%; height: 430px; border: 0; border-bottom: 1px solid var(--line); background: var(--chip); display: block; }
+  .readhead { padding: 12px 18px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -156,13 +175,28 @@
   <button id="eval">How well does it work?</button>
 </header>
 <div class="hero">
-  <h2>Every number, <span class="em">traced to its source.</span></h2>
-  <p class="explain">A K-1 is a tax form a business sends to each of its owners. The hard part is putting every number in the right place on the owner's tax return, especially when the business earns money in other states. This tool does that and shows its work.</p>
+  <h2>Drop in a K-1. <span class="em">Get an answer you can check.</span></h2>
+  <p class="explain">A K-1 is a tax form a business sends to each of its owners. The hard part is putting every number in the right place on the owner's tax return, especially when the business earns money in other states. Here an AI model reads the form, and everything it reads is traced back to the page and checked.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a K-1 PDF">
+    <div id="drop-idle">
+      <div class="big">Drop a K-1 PDF here, or <u>choose a file</u></div>
+      <div class="sub">Claude reads the form twice, independently. The planner places every number. The checks compare the readings and audit the result.</div>
+      <div class="try">No K-1 handy? <select id="sample" aria-label="Sample K-1"></select><button id="sample-go">Read this sample with Claude</button></div>
+    </div>
+    <div id="drop-busy" hidden>
+      <div class="big" id="busy-title">Reading the form</div>
+      <div class="steps"><span id="st1">Claude reads the PDF, twice</span><span id="st2">Plan where each number goes</span><span id="st3">Audit the result</span></div>
+    </div>
+    <div class="err" id="drop-err" hidden></div>
+    <input type="file" id="file" accept="application/pdf" hidden>
+  </div>
   <div class="story" id="story"></div>
 </div>
 <main>
   <section aria-label="Source packet">
     <h2><span class="step">1</span>The form that came in</h2>
+    <iframe id="pdf" title="The uploaded PDF" hidden></iframe>
+    <div class="readhead" id="readhead" hidden>What Claude read from it</div>
     <div id="packet"></div>
   </section>
   <div class="stack">
@@ -260,18 +294,24 @@ function showEntry(e, row, quiet) {
   const d = $("detail"); d.replaceChildren();
   const b = el("div", "block");
   b.append(el("p", "", e.why));
-  const want = data.expected[keyOf(e)], got = totals(draft().entries)[keyOf(e)];
-  if (want === undefined) b.append(el("p", "wrong", "This number should not be here at all."));
+  const want = data.exp[keyOf(e)], got = totals(draft().entries)[keyOf(e)];
+  if (!data.expected) { /* an upload has no answer key; the checks are the judge */ }
+  else if (want === undefined) b.append(el("p", "wrong", "This number should not be here at all."));
   else if (want !== got && got !== e.amount) b.append(el("p", "wrong", "This spot was filled in more than once and now adds up to " + fmt(got) + ". The correct amount is " + fmt(want) + "."));
   else if (want !== got) b.append(el("p", "wrong", "This is wrong. The correct amount here is " + fmt(want) + "."));
-  if (e.cites.length) b.append(el("p", "small muted", "It comes from the highlighted line on page " + e.cites[0].page + " of the form."));
+  if (e.cites.length) { b.append(el("p", "small muted", "It comes from page " + e.cites[0].page + " of the form" + (data.upload ? ", where the PDF says: \u201c" + e.cites[0].text + "\u201d" : " (highlighted)") + ".")); showPdfPage(e.cites[0].page); }
   else b.append(el("p", "wrong", "Nothing on the form supports this number."));
   for (const r of e.rule_ids) { const n = sourceNote(r); if (n) b.append(n); }
   d.append(b);
 }
 
+function showPdfPage(n) {
+  const f = $("pdf"); if (!data || !data.pdf_url) return;
+  const want = data.pdf_url + "#page=" + n + "&toolbar=0&navpanes=0&view=FitH";
+  if (f.dataset.src !== want) { f.dataset.src = want; f.src = "about:blank"; setTimeout(() => { f.src = want; }, 30); }
+}
 function showLine(c, node) {
-  clearHits(); node.classList.add("hit");
+  clearHits(); node.classList.add("hit"); showPdfPage(c.page);
   const users = draft().entries.filter((e) => e.cites.some((x) => lineId(x) === lineId(c)));
   document.querySelectorAll("tr.row").forEach((tr) => { if (users.some((e) => keyOf(e) === tr.dataset.key)) tr.classList.add("hit"); });
   const d = $("detail"); d.replaceChildren();
@@ -288,10 +328,10 @@ const SEV = { error: ["err", "Mistake caught"], warn: ["warn", "Needs a person"]
 function render() {
   const dr = draft(), p = data.packet, home = data.context.resident_state;
   const errs = dr.flags.filter((f) => f.severity === "error").length, warns = dr.flags.filter((f) => f.severity === "warn").length;
-  const got = totals(dr.entries); const keys = Object.keys(data.expected);
-  const right = keys.filter((k) => got[k] === data.expected[k]).length;
-  const extra = Object.keys(got).filter((k) => !(k in data.expected)).length;
-  const wrong = keys.length - right + extra;
+  const hasAnswer = !!data.expected; const got = totals(dr.entries); const keys = Object.keys(data.exp);
+  const right = keys.filter((k) => got[k] === data.exp[k]).length;
+  const extra = hasAnswer ? Object.keys(got).filter((k) => !(k in data.exp)).length : 0;
+  const wrong = hasAnswer ? keys.length - right + extra : 0;
 
   const others = [...new Set(p.pages.map((pg) => pg.title.split(" ")[0].toUpperCase()).filter((st) => STATES[st] && st !== home))].map(stateName);
   const st = $("story"); st.replaceChildren();
@@ -300,14 +340,28 @@ function render() {
   st.append(who);
   const good = wrong === 0 && errs === 0;
   const v = el("div", "verdict " + (good ? "good" : "bad"));
-  if (good) v.textContent = "\u2713 All " + keys.length + " numbers landed in the right place." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
+  if (good && !hasAnswer) v.textContent = "\u2713 " + plural(dr.entries.length, "number", "numbers") + " placed, each traced to its page. No mistakes found by the checks." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
+  else if (!hasAnswer) v.textContent = "\u2717 The checks found " + plural(errs, "problem", "problems") + " with this reading. See step 3.";
+  else if (good) v.textContent = "\u2713 All " + keys.length + " numbers landed in the right place." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
   else v.textContent = "\u2717 " + plural(wrong, "number is", "numbers are") + " wrong or missing. " + (errs ? "The built-in checks caught it." : "The built-in checks only warned.");
   st.append(v);
+  if (data.upload) {
+    const ai = el("div", "ai");
+    ai.append("Read twice by Claude (" + data.ai.model + ") in " + data.ai.seconds + "s; the two readings " + (dr.flags.some((f) => f.code === "READERS_DISAGREE") ? "disagree." : "agree.") + " Owner\u2019s home state: ");
+    const sel = el("select"); sel.setAttribute("aria-label", "Owner's home state");
+    for (const code of data.known_states) { const o = el("option", "", stateName(code)); o.value = code; if (code === home) o.selected = true; sel.append(o); }
+    sel.onchange = () => loadUpload(data.name, sel.value);
+    ai.append(sel, el("span", "", data.home_from_form ? "(from the address on the form: " + data.home_from_form + ")" : "(not on the form, so pick one)"));
+    st.append(ai);
+    if (hasAnswer) st.append(el("div", "note", "This is a bundled sample, so Claude\u2019s reading is marked against a hand-worked answer it never saw."));
+  }
   if (router === "naive") st.append(el("div", "note", "This is what happens when numbers are filled in one by one with no plan. Switch to \u201cWith planning\u201d to see the fix."));
   else if (data.why) st.append(el("div", "note", data.why));
 
   const used = new Set(); dr.entries.forEach((e) => e.cites.forEach((c) => used.add(lineId(c))));
   const unrouted = new Set(); dr.flags.filter((f) => ["AMOUNT_NOT_ROUTED", "STATE_INCOME_OMITTED", "LINE_NOT_UNDERSTOOD"].includes(f.code)).forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
+  $("pdf").hidden = !data.pdf_url; $("readhead").hidden = !data.pdf_url;
+  if (!data.pdf_url) { $("pdf").removeAttribute("src"); $("pdf").dataset.src = ""; }
   const pk = $("packet"); pk.replaceChildren();
   for (const page of p.pages) {
     const [nice, raw] = pageLabel(page.title);
@@ -330,18 +384,19 @@ function render() {
   const tb = $("entries"); tb.replaceChildren();
   for (const e of dr.entries) {
     const tr = el("tr", "row"); tr.dataset.key = keyOf(e); tr.tabIndex = 0;
-    const want = data.expected[keyOf(e)]; const ok = want !== undefined && want === got[keyOf(e)];
+    const want = data.exp[keyOf(e)]; const ok = want !== undefined && want === got[keyOf(e)];
     tr.append(el("td", "where", whereLabel(e)));
+    tr.dataset.page = e.cites.length ? e.cites[0].page : "";
     const what = el("td", "what", whatLabel(e)); what.append(el("span", "t", e.worksheet + " / " + e.field)); tr.append(what);
     tr.append(el("td", "num", fmt(e.amount)));
-    const chk = el("td"); chk.append(el("span", "pill " + (ok ? "ok" : "err"), ok ? "\u2713 right" : "\u2717 wrong")); tr.append(chk);
+    const chk = el("td"); chk.append(hasAnswer ? el("span", "pill " + (ok ? "ok" : "err"), ok ? "\u2713 right" : "\u2717 wrong") : el("span", "pill state", e.cites.length ? "page " + e.cites[0].page : "no source")); tr.append(chk);
     tr.onmouseenter = () => peek(e.cites, true); tr.onmouseleave = () => peek(e.cites, false);
     tr.onclick = () => showEntry(e, tr); tr.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showEntry(e, tr); } };
     tb.append(tr);
   }
   for (const k of keys.filter((k) => !(k in got))) {
     const [w, stt, f] = k.split("|"); const fake = { worksheet: w, state: stt, field: f }; const tr = el("tr");
-    tr.append(el("td", "where", whereLabel(fake)), el("td", "what", whatLabel(fake)), el("td", "num wrong", fmt(data.expected[k])));
+    tr.append(el("td", "where", whereLabel(fake)), el("td", "what", whatLabel(fake)), el("td", "num wrong", fmt(data.exp[k])));
     const chk = el("td"); chk.append(el("span", "pill err", "\u2717 left out")); tr.append(chk); tb.append(tr);
   }
 
@@ -367,13 +422,39 @@ function render() {
   });
 
   const rows = [...document.querySelectorAll("tr.row")];
-  let pick = dr.entries.findIndex((e) => data.expected[keyOf(e)] !== got[keyOf(e)]);
+  let pick = hasAnswer ? dr.entries.findIndex((e) => data.exp[keyOf(e)] !== got[keyOf(e)]) : -1;
   if (pick < 0) pick = dr.entries.findIndex((e) => e.state !== "US");
   if (pick < 0) pick = 0;
   if (rows[pick]) showEntry(dr.entries[pick], rows[pick], true);
 }
 
-async function load(name) { data = await getJSON("/api/case/" + encodeURIComponent(name)); render(); }
+async function load(name) { data = await getJSON("/api/case/" + encodeURIComponent(name)); data.exp = data.expected || {}; render(); }
+async function loadUpload(id, home) {
+  data = await getJSON("/api/upload/" + id + (home ? "?home=" + home : "")); data.exp = data.expected || {};
+  render(); if (!$("pdf").dataset.src) showPdfPage(1);
+}
+function busy(on, step) {
+  $("drop").classList.toggle("busy", on); $("drop-idle").hidden = on; $("drop-busy").hidden = !on;
+  ["st1", "st2", "st3"].forEach((id, i) => { $(id).className = !on ? "" : i + 1 < step ? "done" : i + 1 === step ? "on" : ""; });
+}
+async function readPdf(request) {
+  $("drop-err").hidden = true; busy(true, 1);
+  try {
+    const r = await request(); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Something went wrong.");
+    busy(true, 2); await new Promise((ok) => setTimeout(ok, 450));
+    busy(true, 3); await loadUpload(j.id);
+    await new Promise((ok) => setTimeout(ok, 450));
+    $("case").selectedIndex = -1; setRouter("planned");
+    $("story").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { $("drop-err").textContent = e.message; $("drop-err").hidden = false; }
+  busy(false, 0);
+}
+function sendFile(file) {
+  if (!file) return;
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) { $("drop-err").textContent = "Please drop a PDF."; $("drop-err").hidden = false; return; }
+  readPdf(() => fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/pdf", "X-Filename": encodeURIComponent(file.name) }, body: file }));
+}
 function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", String(r === "planned")); $("r-naive").setAttribute("aria-pressed", String(r === "naive")); if (data) render(); }
 
 (async function init() {
@@ -381,6 +462,17 @@ function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", 
   for (const c of cases) { const o = el("option", "", c.title); o.value = c.name; $("case").append(o); }
   $("case").onchange = (e) => load(e.target.value);
   $("r-planned").onclick = () => setRouter("planned"); $("r-naive").onclick = () => setRouter("naive");
+  const samples = await getJSON("/api/samples");
+  for (const c of samples) { const o = el("option", "", c.title); o.value = c.name; $("sample").append(o); }
+  const drop = $("drop");
+  drop.onclick = (ev) => { if (!ev.target.closest(".try") && !drop.classList.contains("busy")) $("file").click(); };
+  drop.onkeydown = (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === drop) { ev.preventDefault(); $("file").click(); } };
+  $("file").onchange = (ev) => { sendFile(ev.target.files[0]); ev.target.value = ""; };
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (ev) => sendFile(ev.dataTransfer.files[0]));
+  window.addEventListener("dragover", (ev) => ev.preventDefault()); window.addEventListener("drop", (ev) => ev.preventDefault());
+  $("sample-go").onclick = (ev) => { ev.stopPropagation(); readPdf(() => fetch("/api/sample/" + $("sample").value, { method: "POST" })); };
   $("tech").onchange = (e) => document.body.classList.toggle("tech", e.target.checked);
   $("dlg-close").onclick = () => $("dlg").close();
   $("dlg").onclick = (ev) => { if (ev.target === $("dlg")) $("dlg").close(); };
@@ -398,6 +490,7 @@ function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", 
     const line = (strong, rest) => { const p = el("p"); p.append(el("b", "", strong), " " + rest); body.append(p); };
     line("With planning:", "all " + s.planned_exact_cases + " of " + s.cases + " example forms come out right.");
     line("Without planning:", "only " + s.naive_exact_cases + " of " + s.cases + " come out right.");
+    line("With Claude reading PDFs:", "all 18 sample forms came out right, as typed PDFs and as blurry photocopies. When I corrupted its readings on purpose 94 times, the checks caught 46 by themselves and 93 once a second independent reading was added.");
     line("The safety net:", "I broke correct answers on purpose " + m.tried + " times. The checks noticed " + (m.tried - m.missed) + " of them" + (s.false_alarms_on_correct_drafts === 0 ? ", and raised no false alarms on correct answers." : "."));
     body.append(el("p", "small muted", "These are forms I wrote myself, so this shows the idea works, not that it is ready for real tax returns."));
   };

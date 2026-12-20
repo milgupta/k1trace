@@ -1,0 +1,74 @@
+{
+ "data": {
+  "entity_name": "Hudson Yards Consulting LLP",
+  "ein": "13-4455667",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Dana Whitfield",
+  "owner_state": "MI",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 110000,
+    "quote": "1 Ordinary business income (loss) 110,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "NY",
+    "form_name": "IT-204-IP",
+    "page": 2,
+    "basis": "resident",
+    "income": [
+     {
+      "amount": 110000,
+      "quote": "1 New York-source business income (loss) from operations 110,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 110000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "NY",
+    "amounts": [
+     {
+      "amount": 110000,
+      "kind": "income"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 3.5,
+  "input_tokens": 10480,
+  "output_tokens": 452,
+  "readings": 2
+ }
+}

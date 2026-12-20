@@ -73,6 +73,8 @@ class Packet:
     footnotes: List[Citation]
     unread: List[Citation]            # lines the reader could not interpret
     pages: List[Dict[str, Any]]       # raw pages, kept for the review screen
+    # Where a second, independent reading of the same pages disagreed.
+    disputes: List[Citation] = field(default_factory=list)
 
 
 @dataclass

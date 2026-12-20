@@ -1,6 +1,6 @@
 # k1trace
 
-A small K-1 state routing engine where every number on the worksheet can be traced back to the line of the packet it came from, the rule that put it there, and the official source for that rule.
+Drop in a K-1 PDF. Claude reads it, a planner decides where every number goes on the owner's tax returns, and a set of checks audits the AI's work. Every number on the result traces back to the page it came from, the rule that put it there, and the official source for that rule.
 
 I built this after reading Accrual's post on [K-1 processing](https://accrual.com/insights/k-1-processing). The post argues that K-1s are "a comprehension problem", that the hard part is state routing, and that most tools collapse three layers (document understanding, planning, worksheet population) into one. It describes two real failures, both caused by defaulting to the resident path:
 
@@ -14,44 +14,88 @@ This is an independent student project on synthetic packets. It is not affiliate
 ## What it does
 
 ```
-packet text ──► 1. understand ──► 2. plan ──► 3. populate ──► checks ──► review screen
-                (packet.py)       (plan.py)   (populate.py)   (checks.py)
-                every amount      decisions    fields with     source vs
-                keeps its         before any   citations and   destination,
-                page and line     field is     rule ids        no answer key
-                                  filled
-                                     ▲
-                        rules/states.json (8 states, each rule with a source URL)
-                        client context (resident state, moves, last year's return)
+K-1 PDF ──► 1. read (Claude, twice) ──► 2. plan ──► 3. populate ──► checks ──► review screen
+            reader_ai.py                plan.py     populate.py     checks.py
+            every amount keeps          decisions   fields with     compares the two readings,
+            its page and the            before any  citations and   then source vs destination,
+            words next to it            field is    rule ids        with no answer key
+                                        filled
+                                           ▲
+                              rules/states.json (8 states, each rule with a source URL)
+                              client context (home state, moves, last year's return)
 ```
 
-- **Understand.** Reads the federal K-1, each state schedule, PTET statements and free-text footnotes. A line it cannot interpret is kept and shown to the reviewer, never dropped.
-- **Plan.** Before any field is filled it decides, per state: resident or nonresident, state grid or resident adjustments, whether a PTET is valid for this year, and what changed since last year. The plan is a list of plain sentences a reviewer can read.
+- **Read.** Claude (`claude-opus-5-5`) looks at the PDF pages and returns a structured record: every filled box on the federal form, every line on each state schedule sorted into income, tax paid, credits and adjustments, and what the footnotes say. Each amount comes back with its page number and the text beside it. Anything it cannot read goes to a person, never into a number.
+- **Read again.** A second, independent pass lists every dollar amount on every page and nothing else. The two readings are compared. A number one saw and the other did not, a page they assign to different states, or a line one calls income and the other calls tax paid, blocks the draft.
+- **Plan.** Before any field is filled, deterministic code decides per state: resident or nonresident, state return or home-state adjustments, whether a pass-through entity tax is valid for this year, and what changed since last year. The plan is a list of plain sentences a reviewer can read.
 - **Populate.** Follows the plan. It makes no decisions of its own. The target is a small stand-in for a tax engine's K-1 input screens. It is not any vendor's schema, but it keeps the two things that make real ones hard: the 1065 and 1120S worksheets name the same concept differently, and state amounts live in a separate grid.
-- **Checks.** Source-versus-destination checks that do not know how a draft was made: federal tie-out, state income reaching the grid, PTET credits staying in credit fields, citation integrity, one source line per field, and coverage of every amount read.
+- **Checks.** Source-versus-destination checks that do not know how a draft was made: federal tie-out, state income reaching the right return, credits staying in credit fields, citation integrity, one source line per field, and coverage of every amount read.
 - **Corrections.** Diffs a draft against the filed worksheet, names each correction (wrong location, duplicate, missing, wrong merge, wrong granularity, wrong amount) and saves it as an unapproved regression case. This follows the loop in Accrual's "Compounding returns" post.
+
+The model never decides where a number goes and never does arithmetic. It reads. Everything after that is code a CPA can inspect.
 
 ## Try it
 
-Python 3.9 or later. No dependencies.
+The planner, checks and all 18 examples run with Python 3.9+ and no dependencies:
 
 ```bash
 python3 -m k1trace evaluate
 ```
 
 ```bash
-python3 -m k1trace explain 12_five_states
-```
-
-```bash
 python3 -m k1trace serve
 ```
 
-The last command opens a review screen at http://127.0.0.1:8766. The screen is written for someone who has never seen a K-1: it shows the form that came in, where each number goes, and what a person should look at. Click a row to see the line it came from and the state's own rule. Switch to "Without planning" to watch the two failures from the post happen and get caught. A checkbox at the bottom shows the technical field names.
+Open http://127.0.0.1:8766. The screen is written for someone who has never seen a K-1: it shows the form that came in, where each number goes, and what a person should look at. Click a row to see the line it came from and the state's own rule. Switch to "Without planning" to watch the two failures from the post happen and get caught.
 
-Tests: `python3 -m unittest discover -s tests` (39 tests).
+To have Claude read PDFs, install the SDK and sign in (or set `ANTHROPIC_API_KEY`):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements-ai.txt
+```
+
+```bash
+.venv/bin/python -m k1trace serve
+```
+
+Then drop a K-1 PDF on the page, or pick one of the 18 bundled samples and press "Read this sample with Claude". Each sample exists as a typed PDF (`samples/`) and as a tilted, blurred, image-only photocopy (`samples/scans/`). From the command line: `.venv/bin/python -m k1trace read samples/scans/12_five_states.pdf`.
+
+Claude's readings of the bundled samples are saved in `samples/readings/`, so `ai-eval` and `ai-mutate` run offline and cost nothing. Delete a file there to have that sample read again.
+
+Tests: `python3 -m unittest discover -s tests` (53 tests, none of which call the API).
 
 ## Results
+
+### With Claude reading the PDFs
+
+```
+Typed PDFs:        18/18 worksheets exactly right (69/69 fields), 24/24 judgment flags raised
+Photocopied PDFs:  18/18 worksheets exactly right (69/69 fields), 24/24 judgment flags raised
+Owner's home state read from the mailing address: 18/18 on both
+Median time per PDF: about 4 seconds for both readings together
+False alarms from comparing the two readings: 0 across all 36
+```
+
+The model made no mistakes on these samples, which says more about the samples than the model: they are clean forms I drew myself. So I manufactured the mistakes. `ai-mutate` takes each of Claude's saved readings and corrupts it in seven ways a model plausibly errs, then counts what gets caught:
+
+```
+                                        checks only        checks + second reading
+error injected into the reading       tried  caught        caught
+state_income_as_federal_box              15      3            15
+credit_as_withholding                     7      6             6
+income_and_tax_swapped                    6      0             6
+same_line_reported_twice                 18     18            18
+amount_misread                           18      0            18
+state_page_dropped                       15      5            15
+wrong_state_on_page                      15     14            15
+total                                    94     46            93
+```
+
+This was the most useful thing I learned. My checks compare the worksheet with the model's own reading, so when the reading itself is wrong (a misread digit, a dropped page) they see nothing: 0 of 18 misread amounts caught. Routing mistakes are checkable from inside; reading mistakes are not. The only way to catch those is to go back to the page, which is what the second reading does. With it, 93 of 94 are caught.
+
+Two caveats. The corruptions are applied to the first reading only, so this measures whether a disagreement is detected, not how often two passes of the same model would share a mistake on a hard scan. And the one miss is real: a credit recorded as tax withheld on a page with no other tax line looks the same to both passes.
+
+### The planner and checks on their own
 
 Eighteen hand-written packets, 69 expected fields. I typed the expected worksheets by hand in the case files. They are not produced by the router.
 
@@ -113,13 +157,22 @@ The first time I ran it, 18 duplicated payments and credits passed every check. 
 
 **The baseline is honest about being a strawman.** `populate_naive` exists so the checks have something to catch and so the review screen can show the failure. It does not describe any product.
 
-## Where a model belongs
+## Design decisions for the AI step
 
-Layer 1 is deterministic here so layers 2 and 3 can be tested exactly. Real packets are scans with footnotes written by a hundred different accountants, and that is a job for a vision model. The first bug my own cases found was in this layer: my pattern matched "pass-through entity tax" but not California's "pass-through entity elective tax", so a late prepayment went unnoticed. A pattern will always have that kind of hole. What I would keep is the contract: whatever reads the packet must return amounts with citations, and must return what it could not read.
+**The model reads; code decides.** Claude returns what is printed on the page, with page numbers and quotes. It is told not to total, net or place anything. Where a number goes is decided by the planner, from rules with sources, so the same packet always routes the same way and a CPA can see why.
+
+**"I can't read this" is a first-class answer.** The instructions say a value in `unreadable` reaches a person, while a wrong number in the wrong field may not. The schema gives the model a place to put uncertainty so it does not have to guess.
+
+**Structured output, validated again on arrival.** The response is constrained to a JSON schema. The converter still treats it as untrusted: a box reported twice, a duplicate income class, or a missing identifier is moved to the reviewer instead of being silently resolved.
+
+**Reading once, planning many times.** The PDF is read when it is uploaded. Changing the owner's home state on the screen re-runs the planner and checks instantly and never calls the model again.
+
+**Earlier lesson, kept.** Before the model, layer 1 was pattern matching on text. The first bug my own cases found was there: the pattern matched "pass-through entity tax" but not California's "pass-through entity elective tax". That text reader still exists (`packet.py`) because it lets the planner and checks be tested exactly, with no model in the loop.
 
 ## Limits
 
-- Synthetic packets in a simplified text format. No PDFs, no OCR, no real K-1 has been through this.
+- No real K-1 has been through this. The sample PDFs are forms I drew, with invented names and amounts. The photocopied versions are blurred and tilted by code, which is kinder than a real scanner, a fax, or handwriting.
+- Both readings come from the same model. They are independent passes with different instructions, which catches slips, but a second model or a classical OCR pass would be a stronger cross-check.
 - Eight states. Partnership and S corporation K-1s for individual partners only. No trusts, no tiered partnerships, no Schedule K-3.
 - It routes amounts. It does not compute tax, credits, apportionment or part-year allocations. Those are flagged for a person.
 - The rules were researched by me from state websites in December 2026. Several are marked `snippet` because the official page could not be fetched directly. Every rule needs review by a licensed preparer.
@@ -127,7 +180,7 @@ Layer 1 is deterministic here so layers 2 and 3 can be tested exactly. Real pack
 
 ## What I would do next
 
-1. Put a vision model behind the layer 1 contract and measure it on real, redacted packets.
+1. Measure the reader on real, redacted packets, including bad scans, and make the second reading a different model.
 2. Have a CPA review `rules/states.json` and the 18 expected worksheets, then add the states they say matter most.
 3. Map the worksheet to one real tax engine's K-1 input fields.
 4. Extend the corrections loop so an approved correction can propose a rule change as well as a regression case.
@@ -135,11 +188,13 @@ Layer 1 is deterministic here so layers 2 and 3 can be tested exactly. Real pack
 ## Layout
 
 ```
-k1trace/      model, packet reader, planner, populate, checks, corrections, evaluate, server
+k1trace/      model, AI reader, text reader, planner, populate, checks, corrections, evaluate, server
+samples/      18 sample K-1 PDFs, their photocopied versions, and Claude's saved readings
+tools/        make_pdfs.py, which draws the samples
 rules/        states.json
 cases/        18 packets with hand-worked answers
 web/          review screen (one HTML file)
-tests/        39 unit tests
+tests/        53 unit tests
 ```
 
 Built by Milan Gupta.

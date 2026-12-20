@@ -169,6 +169,17 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
         flags.append(Flag("LINE_NOT_UNDERSTOOD", "warn", "US",
                           f"Could not interpret: '{cite.text}'", [cite]))
 
+    # 5a. Two independent readings of the page disagreed. The other checks only
+    # compare the worksheet with the first reading, so a misread amount would
+    # pass them all. This is the one check that goes back to the page.
+    for cite in packet.disputes:
+        flags.append(Flag("READERS_DISAGREE", "error", "US", cite.text, [cite]))
+
+    # 5b. A note the reader could not turn into numbers still reaches a person.
+    for cite in packet.footnotes:
+        flags.append(Flag("NOTE_TO_READ", "warn", "US",
+                          f"The packet has a note a person should read: '{cite.text}'", [cite]))
+
     # 6. Sourced income larger than the federal total deserves a look.
     fed_total = sum(c.amount for b, c in packet.federal.items()
                     if b in ("1", "2", "3", "5", "6a", "7", "8", "9a", "10", "11",

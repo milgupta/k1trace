@@ -1,0 +1,91 @@
+{
+ "data": {
+  "entity_name": "Hudson Yards Consulting LLP",
+  "ein": "13-4455667",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Dana Whitfield",
+  "owner_state": "NJ",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 200000,
+    "quote": "1 Ordinary business income (loss) 200,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   },
+   {
+    "amount": 40000,
+    "quote": "4c Total guaranteed payments 40,000",
+    "box": "4c",
+    "label": "Total guaranteed payments"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "NY",
+    "form_name": "IT-204-IP",
+    "page": 2,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 240000,
+      "quote": "1 New York-source business income (loss) from operations 240,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": null,
+    "ptet_credit": {
+     "amount": 16440,
+     "quote": "2 Pass-through entity tax credit allocated to this owner 16,440"
+    },
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 200000,
+      "kind": "federal_box"
+     },
+     {
+      "amount": 40000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "NY",
+    "amounts": [
+     {
+      "amount": 240000,
+      "kind": "income"
+     },
+     {
+      "amount": 16440,
+      "kind": "credit"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 3.5,
+  "input_tokens": 12196,
+  "output_tokens": 516,
+  "readings": 2
+ }
+}

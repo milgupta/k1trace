@@ -1,0 +1,253 @@
+{
+ "data": {
+  "entity_name": "Continental Logistics Fund LP",
+  "ein": "36-8080801",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Dana Whitfield",
+  "owner_state": "CA",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 300000,
+    "quote": "1 Ordinary business income (loss) 300,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   },
+   {
+    "amount": 6000,
+    "quote": "5 Interest income 6,000",
+    "box": "5",
+    "label": "Interest income"
+   },
+   {
+    "amount": 45000,
+    "quote": "9a Net long-term capital gain (loss) 45,000",
+    "box": "9a",
+    "label": "Net long-term capital gain (loss)"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "CA",
+    "form_name": "Schedule K-1 (565)",
+    "page": 2,
+    "basis": "resident",
+    "income": [
+     {
+      "amount": 90000,
+      "quote": "1 California-source business income (loss) from operations 90,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [
+     {
+      "amount": 4100,
+      "quote": "2 Addition to income: state tax deducted 4,100",
+      "label": "state tax deducted"
+     }
+    ],
+    "subtractions": []
+   },
+   {
+    "state": "PA",
+    "form_name": "Schedule NRK-1",
+    "page": 3,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 60000,
+      "quote": "1 Pennsylvania-source business income (loss) from operations 60,000",
+      "income_class": "business"
+     },
+     {
+      "amount": 9000,
+      "quote": "2 Net gain (loss) from the sale, exchange or disposition of property 9,000",
+      "income_class": "net gain on property"
+     }
+    ],
+    "withholding": {
+     "amount": 2118,
+     "quote": "3 Pennsylvania income tax withheld for this owner 2,118"
+    },
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   },
+   {
+    "state": "NY",
+    "form_name": "IT-204-IP",
+    "page": 4,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 75000,
+      "quote": "1 New York-source business income (loss) from operations 75,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": null,
+    "ptet_credit": {
+     "amount": 5138,
+     "quote": "2 Pass-through entity tax credit allocated to this owner 5,138"
+    },
+    "additions": [],
+    "subtractions": []
+   },
+   {
+    "state": "IL",
+    "form_name": "Schedule K-1-P",
+    "page": 5,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 45000,
+      "quote": "1 Illinois-source business income (loss) from operations 45,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": {
+     "amount": 2228,
+     "quote": "2 Illinois income tax withheld for this owner 2,228"
+    },
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   },
+   {
+    "state": "MN",
+    "form_name": "Schedule KPI",
+    "page": 6,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 30000,
+      "quote": "1 Minnesota-source business income (loss) from operations 30,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": {
+     "amount": 2955,
+     "quote": "2 Composite income tax paid by the entity on this owner's behalf 2,955"
+    },
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 300000,
+      "kind": "federal_box"
+     },
+     {
+      "amount": 6000,
+      "kind": "federal_box"
+     },
+     {
+      "amount": 45000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "CA",
+    "amounts": [
+     {
+      "amount": 90000,
+      "kind": "income"
+     },
+     {
+      "amount": 4100,
+      "kind": "adjustment"
+     }
+    ]
+   },
+   {
+    "page": 3,
+    "state": "PA",
+    "amounts": [
+     {
+      "amount": 60000,
+      "kind": "income"
+     },
+     {
+      "amount": 9000,
+      "kind": "income"
+     },
+     {
+      "amount": 2118,
+      "kind": "tax_paid"
+     }
+    ]
+   },
+   {
+    "page": 4,
+    "state": "NY",
+    "amounts": [
+     {
+      "amount": 75000,
+      "kind": "income"
+     },
+     {
+      "amount": 5138,
+      "kind": "credit"
+     }
+    ]
+   },
+   {
+    "page": 5,
+    "state": "IL",
+    "amounts": [
+     {
+      "amount": 45000,
+      "kind": "income"
+     },
+     {
+      "amount": 2228,
+      "kind": "tax_paid"
+     }
+    ]
+   },
+   {
+    "page": 6,
+    "state": "MN",
+    "amounts": [
+     {
+      "amount": 30000,
+      "kind": "income"
+     },
+     {
+      "amount": 2955,
+      "kind": "tax_paid"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 9.7,
+  "input_tokens": 22904,
+  "output_tokens": 1521,
+  "readings": 2
+ }
+}

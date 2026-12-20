@@ -224,3 +224,168 @@ def format_mutations(result: Dict[str, Any]) -> str:
     for ex in result["missed_examples"]:
         lines.append("missed: " + ex)
     return "\n".join(lines)
+
+
+def ai_eval(root: Path = CASES_DIR, only: str = "", cache_dir: Path = None,
+            scans: bool = False) -> Dict[str, Any]:
+    """Have Claude read each sample PDF, then score the whole pipeline.
+
+    Two separate questions: did the model read the page correctly (does the
+    final worksheet match the hand-worked answer), and when it did not, did
+    the checks raise a flag the text version of the same case does not raise.
+    Each call costs money, so results are cached per case in `cache_dir`.
+    """
+    from .reader_ai import packet_from_extraction, read_twice
+
+    samples = root.parent / "samples" / ("scans" if scans else "")
+    # Claude's readings of the bundled samples are kept in the repo, so this
+    # runs offline and free. Delete a file to have that sample read again.
+    cache_dir = cache_dir or (root.parent / "samples" / ("readings-scans" if scans else "readings"))
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    rules = load_rules()
+    rows = []
+    for case in load_cases(root):
+        if only and only not in case.name:
+            continue
+        cached = cache_dir / f"{case.name}.json"
+        if cached.exists():
+            blob = json.loads(cached.read_text())
+        else:
+            data, second, info = read_twice((samples / f"{case.name}.pdf").read_bytes())
+            blob = {"data": data, "second": second, "info": info}
+            cached.write_text(json.dumps(blob, indent=1))
+        packet = packet_from_extraction(blob["data"], case.name, blob.get("second"))
+        draft = populate(packet, case.ctx, rules=rules)
+        got = draft.as_map()
+        right, total, extra = field_score(got, case.expected)
+        baseline = {f.code for f in populate(case.packet, case.ctx, rules=rules).flags}
+        codes = {f.code for f in draft.flags}
+        new_flags = sorted(codes - baseline)
+        # A note the text reader called unreadable may reach a person as a note instead.
+        same = {"LINE_NOT_UNDERSTOOD": {"LINE_NOT_UNDERSTOOD", "NOTE_TO_READ"}}
+        missing = sorted(f for f in case.expected_flags if not (same.get(f, {f}) & codes))
+        rows.append({
+            "case": case.name, "fields": total, "right": right, "extra": extra,
+            "exact": got == case.expected,
+            "owner_state_read": blob["data"].get("owner_state"),
+            "owner_state_true": case.ctx.resident_state,
+            "new_flags": [f for f in new_flags if f != "NOTE_TO_READ"],
+            "flags_expected": len(case.expected_flags), "flags_missing": missing,
+            "wrong": sorted(k for k in set(got) | set(case.expected) if got.get(k) != case.expected.get(k)),
+            "seconds": blob["info"]["seconds"],
+            "tokens": blob["info"]["input_tokens"] + blob["info"]["output_tokens"],
+        })
+    wrong = [r for r in rows if not r["exact"]]
+    return {"cases": rows, "summary": {
+        "cases": len(rows), "exact": len(rows) - len(wrong),
+        "fields": sum(r["fields"] for r in rows), "fields_right": sum(r["right"] for r in rows),
+        "wrong_cases": len(wrong), "wrong_cases_flagged": sum(1 for r in wrong if r["new_flags"]),
+        "flags_expected": sum(r["flags_expected"] for r in rows),
+        "flags_raised": sum(r["flags_expected"] - len(r["flags_missing"]) for r in rows),
+        "owner_state_right": sum(1 for r in rows if r["owner_state_read"] == r["owner_state_true"]),
+        "median_seconds": sorted(r["seconds"] for r in rows)[len(rows) // 2] if rows else 0,
+    }}
+
+
+def format_ai_eval(result: Dict[str, Any]) -> str:
+    lines = [f"{'case':<28}{'fields':>8}{'secs':>7}  notes", "-" * 78]
+    for r in result["cases"]:
+        note = "ok" if r["exact"] else "WRONG: " + ", ".join(r["wrong"][:2])
+        if r["new_flags"]:
+            note += "  | new flags: " + ", ".join(r["new_flags"])
+        if r["flags_missing"]:
+            note += "  | MISSED FLAG: " + ", ".join(r["flags_missing"])
+        lines.append(f"{r['case']:<28}{r['right']:>5}/{r['fields']:<2}{r['seconds']:>7}  {note}")
+    s = result["summary"]
+    lines += ["-" * 78,
+              f"Claude read {s['cases']} sample PDFs. Worksheets exactly right: {s['exact']}/{s['cases']} "
+              f"({s['fields_right']}/{s['fields']} fields).",
+              f"Cases with a wrong field: {s['wrong_cases']}. Of those, flagged by the checks: {s['wrong_cases_flagged']}.",
+              f"Things a person must decide, raised as flags: {s['flags_raised']}/{s['flags_expected']}.",
+              f"Owner's home state read from the address correctly: {s['owner_state_right']}/{s['cases']}.",
+              f"Median time per PDF: {s['median_seconds']}s."]
+    return "\n".join(lines)
+
+
+def ai_mutation_test(root: Path = CASES_DIR, use_second_reading: bool = True) -> Dict[str, Any]:
+    """Corrupt Claude's readings the way a model plausibly errs, and count
+    which corruptions the checks notice.
+
+    Claude read every bundled sample correctly, so there were no real mistakes
+    to learn from. This manufactures them. It separates two kinds of error:
+    putting a number in the wrong kind of slot (the checks are built for this)
+    and misreading the page itself (mostly invisible to checks that only have
+    the model's own reading to compare against).
+    """
+    import copy
+    from .reader_ai import packet_from_extraction
+
+    readings = root.parent / "samples" / "readings"
+    rules = load_rules()
+    kinds = ["state_income_as_federal_box", "credit_as_withholding", "income_and_tax_swapped",
+             "same_line_reported_twice", "amount_misread", "state_page_dropped", "wrong_state_on_page"]
+    tally = {k: {"tried": 0, "error": 0, "warn": 0, "missed": 0} for k in kinds}
+
+    def flags_of(data, case, second):
+        draft = populate(packet_from_extraction(data, case.name, second), case.ctx, rules=rules)
+        return {(f.code, f.severity, f.message) for f in draft.flags}
+
+    for case in load_cases(root):
+        path = readings / f"{case.name}.json"
+        if not path.exists():
+            continue
+        blob = json.loads(path.read_text())
+        clean, second = blob["data"], (blob.get("second") if use_second_reading else None)
+        base = flags_of(clean, case, second)
+        for kind in kinds:
+            data = copy.deepcopy(clean)
+            pages = data["state_pages"]
+            if kind == "state_income_as_federal_box":
+                page = next((p for p in pages if p["income"]), None)
+                if not page:
+                    continue
+                inc = page["income"].pop(0)
+                target = next((b for b in data["federal_boxes"] if b["box"] == "1"), None)
+                if target is None:
+                    continue
+                target["amount"] += inc["amount"]
+            elif kind == "credit_as_withholding":
+                page = next((p for p in pages if p["ptet_credit"] and not p["withholding"]), None)
+                if not page:
+                    continue
+                page["withholding"], page["ptet_credit"] = page["ptet_credit"], None
+            elif kind == "income_and_tax_swapped":
+                page = next((p for p in pages if p["income"] and p["withholding"]), None)
+                if not page:
+                    continue
+                a, b = page["income"][0], page["withholding"]
+                a["amount"], b["amount"] = b["amount"], a["amount"]
+            elif kind == "same_line_reported_twice":
+                data["federal_boxes"].append(copy.deepcopy(data["federal_boxes"][0]))
+            elif kind == "amount_misread":
+                data["federal_boxes"][0]["amount"] += 9000
+            elif kind == "state_page_dropped":
+                if not pages:
+                    continue
+                pages.pop(0)
+            elif kind == "wrong_state_on_page":
+                if not pages:
+                    continue
+                pages[0]["state"] = "NJ" if pages[0]["state"] != "NJ" else "NY"
+            new = flags_of(data, case, second) - base
+            t = tally[kind]
+            t["tried"] += 1
+            if any(sev == "error" for _, sev, _ in new):
+                t["error"] += 1
+            elif any(sev == "warn" for _, sev, _ in new):
+                t["warn"] += 1
+            else:
+                t["missed"] += 1
+    return {"by_kind": tally}
+
+
+def format_ai_mutations(result: Dict[str, Any]) -> str:
+    lines = [f"{'error injected into the reading':<36}{'tried':>7}{'error':>7}{'warn':>6}{'missed':>8}", "-" * 64]
+    for kind, t in result["by_kind"].items():
+        lines.append(f"{kind:<36}{t['tried']:>7}{t['error']:>7}{t['warn']:>6}{t['missed']:>8}")
+    return "\n".join(lines)

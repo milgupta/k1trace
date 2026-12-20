@@ -1,0 +1,81 @@
+{
+ "data": {
+  "entity_name": "Keystone Freight Partners LP",
+  "ein": "23-4567890",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Priya Nair",
+  "owner_state": "PA",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 40000,
+    "quote": "1 Ordinary business income (loss) 40,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "PA",
+    "form_name": "Schedule NRK-1",
+    "page": 2,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 40000,
+      "quote": "1 Pennsylvania-source business income (loss) from operations 40,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": {
+     "amount": 1228,
+     "quote": "2 Pennsylvania income tax withheld for this owner 1,228"
+    },
+    "composite_tax": null,
+    "ptet_credit": null,
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 40000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "PA",
+    "amounts": [
+     {
+      "amount": 40000,
+      "kind": "income"
+     },
+     {
+      "amount": 1228,
+      "kind": "tax_paid"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 3.9,
+  "input_tokens": 12214,
+  "output_tokens": 554,
+  "readings": 2
+ }
+}

@@ -1,0 +1,100 @@
+{
+ "data": {
+  "entity_name": "Marin Bay Advisors LLC",
+  "ein": "94-3020011",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Sam Okafor",
+  "owner_state": "MI",
+  "final_k1": false,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": 120000,
+    "quote": "1 Ordinary business income (loss) 120,000",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   }
+  ],
+  "state_pages": [
+   {
+    "state": "CA",
+    "form_name": "Schedule K-1 (568)",
+    "page": 2,
+    "basis": "nonresident",
+    "income": [
+     {
+      "amount": 120000,
+      "quote": "1 California-source business income (loss) from operations 120,000",
+      "income_class": "business"
+     }
+    ],
+    "withholding": null,
+    "composite_tax": null,
+    "ptet_credit": {
+     "amount": 11160,
+     "quote": "2 Pass-through entity tax credit allocated to this owner 11,160"
+    },
+    "additions": [],
+    "subtractions": []
+   }
+  ],
+  "ptet_statements": [
+   {
+    "state": "CA",
+    "page": 3,
+    "quote": "California pass-through entity elective tax: the June 15 prepayment was underpaid. Partner share 11,160",
+    "share_paid": 11160,
+    "election_date": null,
+    "paid_timely": false
+   }
+  ],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 120000,
+      "kind": "federal_box"
+     }
+    ]
+   },
+   {
+    "page": 2,
+    "state": "CA",
+    "amounts": [
+     {
+      "amount": 120000,
+      "kind": "income"
+     },
+     {
+      "amount": 11160,
+      "kind": "credit"
+     }
+    ]
+   },
+   {
+    "page": 3,
+    "state": null,
+    "amounts": [
+     {
+      "amount": 11160,
+      "kind": "other"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 3.6,
+  "input_tokens": 13586,
+  "output_tokens": 560,
+  "readings": 2
+ }
+}

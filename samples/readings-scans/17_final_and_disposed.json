@@ -1,0 +1,55 @@
+{
+ "data": {
+  "entity_name": "Great Lakes Solar Partners LP",
+  "ein": "38-2224446",
+  "form_type": "1065",
+  "tax_year": 2025,
+  "owner_name": "Lee Carter",
+  "owner_state": "MI",
+  "final_k1": true,
+  "federal_page": 1,
+  "federal_boxes": [
+   {
+    "amount": -6500,
+    "quote": "1 Ordinary business income (loss) (6,500)",
+    "box": "1",
+    "label": "Ordinary business income (loss)"
+   },
+   {
+    "amount": 52000,
+    "quote": "19a Distributions 52,000",
+    "box": "19a",
+    "label": "Distributions"
+   }
+  ],
+  "state_pages": [],
+  "ptet_statements": [],
+  "other_notes": [],
+  "unreadable": []
+ },
+ "second": {
+  "pages": [
+   {
+    "page": 1,
+    "state": null,
+    "amounts": [
+     {
+      "amount": -6500,
+      "kind": "federal_box"
+     },
+     {
+      "amount": 52000,
+      "kind": "federal_box"
+     }
+    ]
+   }
+  ]
+ },
+ "info": {
+  "model": "claude-opus-5-5",
+  "seconds": 2.7,
+  "input_tokens": 7374,
+  "output_tokens": 295,
+  "readings": 2
+ }
+}

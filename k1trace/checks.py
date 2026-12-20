@@ -60,9 +60,9 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
             shown = "nothing" if got is None else f"{got:,}"
             flags.append(Flag(
                 "FED_TIE_OUT", "error", "US",
-                f"Box {box} is {cited.amount:,} on the K-1 but the worksheet field "
-                f"'{name}' holds {shown}. A state amount may have been entered on a "
-                "federal line.", [cited.cite]))
+                f"Box {box} on the form says {cited.amount:,}, but the federal return "
+                f"shows {shown} for it. A state number was probably added on top of "
+                "the federal one.", [cited.cite]))
 
     # 2. Nonresident completeness: sourced income must reach the state grid.
     for s in packet.supplements:
@@ -72,15 +72,17 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
             if amounts.get(f"{GRID}|{s.state}|state_use_amount:{cls}") != cited.amount:
                 flags.append(Flag(
                     "STATE_INCOME_OMITTED", "error", s.state,
-                    f"{s.state}-sourced {cls} income of {cited.amount:,} is on the "
-                    f"{s.form} but not in the state grid.", [cited.cite]))
+                    f"{cited.amount:,} of {cls} income earned in "
+                    f"{rules[s.state]['name']} is on the form but never reached the "
+                    f"{rules[s.state]['name']} return.", [cited.cite]))
         paid = s.withholding or s.composite_tax
         has_income = any(k.startswith(f"{GRID}|{s.state}|state_use_amount:")
                          for k in amounts)
         if paid is not None and not has_income:
             flags.append(Flag(
                 "WITHHOLDING_WITHOUT_INCOME", "error", s.state,
-                f"{s.state} tax paid is entered with no {s.state} income beside it.",
+                f"{rules[s.state]['name']} tax is recorded as paid, but no "
+                f"{rules[s.state]['name']} income is recorded with it.",
                 [paid.cite]))
 
     # 3. A PTET credit must sit in a PTET field and nowhere else.
@@ -92,8 +94,9 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
         for e in where:
             flags.append(Flag(
                 "PTET_MISROUTED", "error", s.state,
-                f"The {s.state} PTET credit of {s.ptet_credit.amount:,} was entered "
-                f"as '{e.field}'. It is a credit, not withholding or income.",
+                f"A {s.state} credit of {s.ptet_credit.amount:,} was recorded as "
+                "tax withheld. It is a credit for tax the business paid, which is "
+                "treated differently.",
                 [s.ptet_credit.cite]))
 
     # 3b. A PTET statement and the state schedule must agree on the amount.
@@ -158,8 +161,8 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
         if (cited.cite.page, cited.cite.line) not in used:
             flags.append(Flag(
                 "AMOUNT_NOT_ROUTED", "warn", state,
-                f"{label} of {cited.amount:,} was read from the packet and does not "
-                "appear anywhere on the worksheet.", [cited.cite]))
+                f"{label} of {cited.amount:,} is on the form but was not used "
+                "anywhere on the tax return.", [cited.cite]))
 
     # 5. Lines the reader could not interpret are never silently dropped.
     for cite in packet.unread:

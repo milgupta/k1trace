@@ -1,6 +1,6 @@
 {
-  "title": "California PTE credit, 2026 prepayment short",
-  "why": "From 2026 the election stands but the credit is reduced, so the system has to check funding, not just existence.",
+  "title": "California credit, payment short (2026)",
+  "why": "From 2026, missing California's June payment shrinks the credit instead of cancelling it. The tool has to notice the difference.",
   "origin": "hand_written",
   "approved": true,
   "context": {

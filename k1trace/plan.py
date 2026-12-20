@@ -119,8 +119,8 @@ def make_plan(packet: Packet, ctx: ClientContext,
 
     steps.append(PlanStep(
         "US", f"federal_worksheet_{packet.entity_type}",
-        f"Federal boxes go to the {packet.entity_type} K-1 worksheet as reported. "
-        f"{home} is the resident state and taxes the full federal share.",
+        "The federal boxes are copied onto the federal return as they are. "
+        f"{home} is the home state and taxes all of it.",
         ["US.federal_boxes"], fed_cites[:1]))
 
     if ctx.moved_from:
@@ -159,9 +159,9 @@ def make_plan(packet: Packet, ctx: ClientContext,
         if is_resident:
             steps.append(PlanStep(
                 st, "resident_state_adjustments",
-                f"{st} is the resident state. Its supplement supplies additions, "
-                "subtractions and credits only. Sourced income is not entered in "
-                "the state grid because the resident return starts from federal.",
+                f"The owner lives in {rule['name']}, so {rule['name']} taxes all of "
+                "their income starting from the federal numbers. Only its "
+                "adjustments and credits are taken from this page.",
                 [_rid(st, "resident")], cites))
             if supp.form_basis == "nonresident":
                 steps.append(PlanStep(
@@ -174,8 +174,9 @@ def make_plan(packet: Packet, ctx: ClientContext,
             classes = bool((rule.get("nonresident") or {}).get("income_classes"))
             steps.append(PlanStep(
                 st, "nonresident_state_grid",
-                f"The client lives in {home}, so {st} taxes only {st}-sourced "
-                "income. Each sourced amount gets its own row in the state grid"
+                f"The owner lives in {home}, not {rule['name']}, so {rule['name']} "
+                "taxes only the money earned there. Each of those amounts goes on "
+                f"the {rule['name']} return"
                 + (", kept in its separate income class because "
                    f"{rule['name']} does not net classes" if classes else "")
                 + ". It is not added to the federal lines.",
@@ -189,8 +190,8 @@ def make_plan(packet: Packet, ctx: ClientContext,
             if supp.withholding is not None:
                 steps.append(PlanStep(
                     st, "nonresident_withholding",
-                    f"{st} tax withheld is a payment on the {st} nonresident "
-                    "return and goes in the grid's withholding field.",
+                    f"{rule['name']} tax the business already took out counts as "
+                    f"a payment on the {rule['name']} return.",
                     [_rid(st, "nonresident.withholding")], [supp.withholding.cite]))
             if supp.composite_tax is not None:
                 steps.append(PlanStep(

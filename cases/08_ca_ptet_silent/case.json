@@ -1,6 +1,6 @@
 {
-  "title": "California PTE credit, packet silent on the prepayment",
-  "why": "Nothing in the packet says whether the prepayment was made. The draft is filled but the question is raised.",
+  "title": "California credit, payment unknown",
+  "why": "The form shows a California credit but never says whether the June payment was made. The tool fills it in and asks.",
   "origin": "hand_written",
   "approved": true,
   "context": {

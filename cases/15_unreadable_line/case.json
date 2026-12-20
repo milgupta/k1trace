@@ -1,6 +1,6 @@
 {
-  "title": "A line the reader cannot interpret",
-  "why": "Nothing is dropped silently. The line is shown to the reviewer.",
+  "title": "A line nobody can read",
+  "why": "One line cannot be understood. It is shown to a person instead of being skipped.",
   "origin": "hand_written",
   "approved": true,
   "context": {

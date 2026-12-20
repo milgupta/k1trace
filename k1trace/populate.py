@@ -47,7 +47,7 @@ def _federal_entries(packet: Packet) -> List[FieldEntry]:
         out.append(FieldEntry(
             fed_worksheet(packet.entity_type), name, "US", cited.amount, [cited.cite],
             ["US.federal_boxes"],
-            f"Box {box} of the {packet.entity_type} K-1, entered as reported."))
+            f"Copied straight from box {box} of the federal form."))
     return out
 
 
@@ -68,33 +68,36 @@ def populate(packet: Packet, ctx: ClientContext, plan: Optional[Plan] = None,
                 entries.append(FieldEntry(
                     GRID, f"state_use_amount:{cls}", st, cited.amount, [cited.cite],
                     [f"{st}.nonresident.sourced"],
-                    f"{st}-sourced {cls} income for a nonresident. It belongs in the "
-                    "state grid, not on a federal line."))
+                    f"The owner does not live in {rules[st]['name']}, so {rules[st]['name']} "
+                    "only taxes the money earned there. This goes on that state's "
+                    "return. It is not added to the federal numbers a second time."))
             if supp.withholding is not None:
                 entries.append(FieldEntry(
                     GRID, "state_tax_withheld", st, supp.withholding.amount,
                     [supp.withholding.cite], [f"{st}.nonresident.withholding"],
-                    f"{st} nonresident withholding, a payment on the {st} return."))
+                    f"{rules[st]['name']} tax the business already took out. It counts as a "
+                    "payment on that state's return."))
             if supp.composite_tax is not None:
                 entries.append(FieldEntry(
                     GRID, "composite_tax_paid", st, supp.composite_tax.amount,
                     [supp.composite_tax.cite], [f"{st}.nonresident.composite"],
-                    f"{st} composite tax paid by the entity for this partner."))
+                    f"The business already paid {rules[st]['name']} tax on this owner's behalf."))
         target = RESIDENT if "resident_state_adjustments" in decisions else GRID
         for label, cited in supp.additions.items():
             entries.append(FieldEntry(
                 target, f"addition:{label}", st, cited.amount, [cited.cite],
-                [f"{st}.modifications"], f"{st} addition reported on the {supp.form}."))
+                [f"{st}.modifications"], f"{rules[st]['name']} requires this amount to be added back to income."))
         for label, cited in supp.subtractions.items():
             entries.append(FieldEntry(
                 target, f"subtraction:{label}", st, cited.amount, [cited.cite],
                 [f"{st}.modifications"],
-                f"{st} subtraction reported on the {supp.form}."))
+                f"{rules[st]['name']} lets this amount be subtracted from income."))
         if target == RESIDENT and supp.withholding is not None:
             entries.append(FieldEntry(
                 RESIDENT, "state_tax_withheld", st, supp.withholding.amount,
                 [supp.withholding.cite], [f"{st}.resident"],
-                f"{st} tax withheld by the entity, a payment on the resident return."))
+                f"{rules[st]['name']} tax the business already took out. It counts as a "
+                "payment on the home-state return."))
         if supp.ptet_credit is not None and ptet_active(rules[st], packet.tax_year):
             cites = [supp.ptet_credit.cite]
             # A statement that gives the same amount supports the schedule line.
@@ -104,7 +107,8 @@ def populate(packet: Packet, ctx: ClientContext, plan: Optional[Plan] = None,
             entries.append(FieldEntry(
                 target, "ptet_credit", st, supp.ptet_credit.amount, cites,
                 [f"{st}.ptet.benefit"],
-                f"{st} PTET credit from the {supp.form}. Credit field only."))
+                f"The business paid {rules[st]['name']} tax for the owner, so the owner gets "
+                "a credit for it. It is a credit, never income or tax withheld."))
 
     # A PTET amount that appears only in a statement, with no line on a state
     # schedule, is recorded as pending so the reviewer sees it next to the grid.
@@ -120,8 +124,8 @@ def populate(packet: Packet, ctx: ClientContext, plan: Optional[Plan] = None,
             target, "ptet_paid_pending_confirmation", st,
             notice.partner_share_paid.amount, [notice.partner_share_paid.cite],
             [f"{st}.ptet.benefit"],
-            f"Partner share of {st} PTET from a statement. No state schedule "
-            "confirms the credit yet, so it is held for confirmation."))
+            f"The business says it paid {rules[st]['name']} tax for the owner, but "
+            "no state form confirms the credit yet. Held until confirmed."))
 
     from .checks import run_checks  # local import: checks depends on this module
     draft = Draft(packet.packet_id, "planned", plan, entries, [])
@@ -149,12 +153,12 @@ def populate_naive(packet: Packet, ctx: ClientContext,
             for cls, cited in supp.sourced_income.items():
                 entries.append(FieldEntry(
                     fed_worksheet("1065"), fields["1"], "US", cited.amount,
-                    [cited.cite], [], "Income line found on a state page."))
+                    [cited.cite], [], "Found an income number on a state page and added it to federal income."))
         paid = [c for c in (supp.withholding, supp.composite_tax, supp.ptet_credit) if c]
         for cited in paid:
             entries.append(FieldEntry(
                 GRID, "state_tax_withheld", st, cited.amount, [cited.cite], [],
-                "Tax amount found on a state page."))
+                "Found a tax number on a state page and recorded it as tax withheld."))
     from .checks import run_checks
     draft = Draft(packet.packet_id, "naive", None, entries, [])
     draft.flags = run_checks(packet, ctx, draft, rules)

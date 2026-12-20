@@ -1,6 +1,6 @@
 {
-  "title": "A footnote claims a Pennsylvania PTET",
-  "why": "Pennsylvania has no elective PTET in the rule file. The amount must not become a credit.",
+  "title": "A credit that does not exist",
+  "why": "A note claims a Pennsylvania credit that Pennsylvania does not offer. It must not be counted.",
   "origin": "hand_written",
   "approved": true,
   "context": {

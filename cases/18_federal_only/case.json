@@ -1,6 +1,6 @@
 {
-  "title": "Single-state K-1 with nothing unusual",
-  "why": "A control case. Both routers should get it right and no flag should fire.",
+  "title": "A simple form (control)",
+  "why": "A simple form with nothing unusual. Both approaches get it right.",
   "origin": "hand_written",
   "approved": true,
   "context": {

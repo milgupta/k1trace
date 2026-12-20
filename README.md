@@ -47,7 +47,7 @@ python3 -m k1trace explain 12_five_states
 python3 -m k1trace serve
 ```
 
-The last command opens a review screen at http://127.0.0.1:8766. Click a worksheet field to see its source line, the reason, and the rule with a link to the state's own page. Click a line of the packet to see which fields it feeds. Switch to the naive router to watch the two failures from the post happen and get flagged.
+The last command opens a review screen at http://127.0.0.1:8766. The screen is written for someone who has never seen a K-1: it shows the form that came in, where each number goes, and what a person should look at. Click a row to see the line it came from and the state's own rule. Switch to "Without planning" to watch the two failures from the post happen and get caught. A checkbox at the bottom shows the technical field names.
 
 Tests: `python3 -m unittest discover -s tests` (39 tests).
 

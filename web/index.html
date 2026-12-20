@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>k1trace review</title>
+<title>k1trace</title>
 <style>
   :root {
     --bg: #f3f4f6; --panel: #ffffff; --ink: #111111; --muted: #6b7280; --line: #e6e8ec;
@@ -114,74 +114,142 @@
     @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
     @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
   }
+
+  /* Plain-language layer */
+  .explain { font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 660px; margin: 0 auto 18px; }
+  .story { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 20px; max-width: 760px; margin: 0 auto; text-align: left; }
+  .story .who { font-size: 16px; line-height: 1.5; }
+  .story .verdict { margin-top: 8px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+  .story .verdict.good { color: var(--ok); } .story .verdict.bad { color: var(--err); }
+  .story .note { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+  .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); font: 600 12px var(--sans); margin-right: 8px; letter-spacing: 0; }
+  section > h2 { text-transform: none; letter-spacing: -0.01em; font-size: 15px; color: var(--ink); display: flex; align-items: center; }
+  section > h2 small { font-weight: 400; color: var(--muted); margin-left: 8px; font-size: 13px; }
+  .src { font-family: var(--sans); font-size: 14px; padding: 6px 18px; justify-content: space-between; align-items: baseline; }
+  .src .lab { flex: 1; } .src .amt { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .src .tag { font-size: 11px; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 1px 8px; margin-right: 8px; }
+  .src.meta { color: var(--muted); cursor: default; font-size: 13px; } .src.meta:hover { background: transparent; }
+  .page-title small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  td.where { font-weight: 500; white-space: nowrap; } td.what { min-width: 180px; }
+  .t { display: none; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  body.tech .t { display: block; margin-top: 2px; }
+  details.more { border-top: 1px solid var(--line); } details.more summary { cursor: pointer; padding: 14px 18px; font-weight: 500; color: var(--muted); }
+  details.more[open] summary { border-bottom: 1px solid var(--line); color: var(--ink); }
+  .techbar { text-align: center; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+  .techbar label { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .plain { padding: 20px 22px; font-family: var(--serif); font-size: 17px; line-height: 1.6; } .plain p { margin: 0 0 12px; } .plain b { font-family: var(--sans); font-size: 15.5px; }
+  section[aria-label="Source packet"] h2 { position: sticky; top: 0; background: var(--panel); z-index: 1; }
 </style>
 </head>
 <body>
 <header>
   <h1>k1trace</h1>
-  <label for="case" class="muted">Case</label>
-  <button class="nav-btn" id="prev" aria-label="Previous case">&larr;</button>
-  <select id="case"></select>
-  <button class="nav-btn" id="next" aria-label="Next case">&rarr;</button>
-  <div class="seg" role="group" aria-label="Router">
-    <button id="r-planned" aria-pressed="true">Planned router</button>
-    <button id="r-naive" aria-pressed="false">Naive router</button>
+  <button class="nav-btn" id="prev" aria-label="Previous example">&larr;</button>
+  <select id="case" aria-label="Example"></select>
+  <button class="nav-btn" id="next" aria-label="Next example">&rarr;</button>
+  <div class="seg" role="group" aria-label="Approach">
+    <button id="r-planned" aria-pressed="true">With planning</button>
+    <button id="r-naive" aria-pressed="false">Without planning</button>
   </div>
   <span class="spacer"></span>
-  <span class="hint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> cases &nbsp; <kbd>N</kbd> router</span>
-  <button id="eval">Run evaluation</button>
+  <button id="eval">How well does it work?</button>
 </header>
-<div class="hero"><h2>Every number, <span class="em">traced to its source.</span></h2><div class="summary" id="summary"></div></div>
+<div class="hero">
+  <h2>Every number, <span class="em">traced to its source.</span></h2>
+  <p class="explain">A K-1 is a tax form a business sends to each of its owners. The hard part is putting every number in the right place on the owner's tax return, especially when the business earns money in other states. This tool does that and shows its work.</p>
+  <div class="story" id="story"></div>
+</div>
 <main>
   <section aria-label="Source packet">
-    <h2>Source packet</h2>
+    <h2><span class="step">1</span>The form that came in</h2>
     <div id="packet"></div>
   </section>
   <div class="stack">
-    <section aria-label="Selected item">
-      <h2>Why this value is here</h2>
-      <div class="detail" id="detail"><div class="block muted">Select a worksheet field or a line of the packet.</div></div>
-    </section>
-    <section aria-label="Worksheet"><h2>Worksheet draft</h2>
-      <table><thead><tr><th>Worksheet</th><th>State</th><th>Field</th><th style="text-align:right">Amount</th><th>Check</th></tr></thead>
+    <section aria-label="Worksheet"><h2><span class="step">2</span>Where each number goes <small>click a row to see why</small></h2>
+      <div class="detail" id="detail"></div>
+      <table><thead><tr><th>On which tax return</th><th>As what</th><th style="text-align:right">Amount</th><th></th></tr></thead>
       <tbody id="entries"></tbody></table>
     </section>
-    <section aria-label="Flags"><h2>Flags for the reviewer</h2><div id="flags"></div></section>
-    <section aria-label="Plan"><h2>Plan (decided before any field was filled)</h2><div id="plan"></div></section>
+    <section aria-label="Flags"><h2><span class="step">3</span>What a person should look at</h2><div id="flags"></div>
+      <details class="more"><summary>How it decided, step by step</summary><div id="plan"></div></details>
+    </section>
   </div>
 </main>
-<dialog id="dlg"><div class="dlg-head"><strong>Evaluation</strong><button id="dlg-close">Close</button></div><pre id="dlg-body">Running...</pre></dialog>
+<div class="techbar"><label><input type="checkbox" id="tech"> Show technical names and rule ids</label> &nbsp;&middot;&nbsp; Demo on made-up forms. Not tax advice.</div>
+<dialog id="dlg"><div class="dlg-head"><strong>How well does it work?</strong><button id="dlg-close">Close</button></div><div id="dlg-body" class="plain">Checking...</div></dialog>
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-const fmt = (n) => (n < 0 ? "(" + Math.abs(n).toLocaleString("en-US") + ")" : n.toLocaleString("en-US"));
+const fmt = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
 const lineId = (c) => c.page + ":" + c.line;
+const STATES = { CA: "California", IL: "Illinois", MD: "Maryland", MI: "Michigan", MN: "Minnesota", NJ: "New Jersey", NY: "New York", PA: "Pennsylvania" };
+const stateName = (st) => STATES[st] || st;
 let data = null, router = "planned";
 
 async function getJSON(url) { const r = await fetch(url); return r.json(); }
-
 function draft() { return data[router]; }
-
 function keyOf(e) { return e.worksheet + "|" + e.state + "|" + e.field; }
-
 function totals(entries) { const m = {}; for (const e of entries) m[keyOf(e)] = (m[keyOf(e)] || 0) + e.amount; return m; }
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
+// Technical field names turned into words a non-accountant can read.
+const FED = { ordinary_business_income: "Business income", ordinary_income_scorp: "Business income", interest_income: "Interest", interest: "Interest",
+  distributions_cash: "Cash paid out to the owner", distributions: "Cash paid out to the owner", guaranteed_payments: "Guaranteed payments",
+  net_rental_real_estate: "Rental income", rental_real_estate_scorp: "Rental income", net_long_term_gain: "Long-term gain", lt_capital_gain: "Long-term gain",
+  ordinary_dividends: "Dividends", dividends_ordinary: "Dividends", qualified_dividends: "Qualified dividends", dividends_qualified: "Qualified dividends",
+  self_employment_earnings: "Self-employment earnings" };
+function whatLabel(e) {
+  const f = e.field;
+  if (f.startsWith("state_use_amount:")) return "Income earned there (" + f.split(":")[1] + ")";
+  if (f === "state_tax_withheld") return "Tax already taken out for that state";
+  if (f === "composite_tax_paid") return "Tax the business paid for them";
+  if (f === "ptet_credit") return "Credit for tax the business already paid";
+  if (f === "ptet_paid_pending_confirmation") return "Tax the business paid (credit not confirmed yet)";
+  if (f.startsWith("addition:")) return "Add back: " + f.split(":")[1];
+  if (f.startsWith("subtraction:")) return "Subtract: " + f.split(":")[1];
+  if (f.startsWith("unmapped_box_")) return "Box " + f.slice(13) + " (no matching place, enter by hand)";
+  return FED[f] || (f.charAt(0).toUpperCase() + f.slice(1)).replace(/_/g, " ");
+}
+function whereLabel(e) { return e.state === "US" ? "Federal return" : stateName(e.state) + (e.state === data.context.resident_state ? " return (home state)" : " return"); }
+
+// One line of the form, rewritten in plain words. Returns {tag, label, amount, meta}.
+function plainLine(text) {
+  const parts = text.split("|").map((x) => x.trim());
+  const head = parts[0].toLowerCase();
+  if (parts.length === 3 && head.startsWith("box ")) return { tag: parts[0], label: parts[1], amount: parts[2] };
+  if (parts.length === 3 && head === "income") return { label: "Income earned in this state (" + parts[1] + ")", amount: parts[2] };
+  if (parts.length === 2 && head === "withholding") return { label: "Tax already taken out for this state", amount: parts[1] };
+  if (parts.length === 2 && head === "composite tax") return { label: "Tax the business paid for them", amount: parts[1] };
+  if (parts.length === 2 && head === "ptet credit") return { label: "Credit for tax the business already paid", amount: parts[1] };
+  if (parts.length === 3 && head === "addition") return { label: "Add back: " + parts[1], amount: parts[2] };
+  if (parts.length === 3 && head === "subtraction") return { label: "Subtract: " + parts[1], amount: parts[2] };
+  if (head.startsWith("basis:")) return { label: "Sent to the owner as a " + text.split(":")[1].trim() + " of this state", meta: true };
+  if (parts.length === 1 && /^(entity|ein|partner|shareholder|final k-1):/i.test(text)) return { label: text.replace(/^Entity:/i, "Business:").replace(/^EIN:/i, "Tax ID:").replace(/^(Partner|Shareholder):/i, "Owner:").replace(/^Final K-1:/i, "Last form from this business:"), meta: true };
+  return { label: text };
+}
+function pageLabel(title) {
+  const st = title.split(" ")[0].toUpperCase();
+  if (STATES[st]) return [stateName(st) + " page", title];
+  if (/Schedule K-1/.test(title)) return ["The main federal form", title];
+  return ["Notes from the business", title];
+}
+
+function clearHits() { document.querySelectorAll(".hit").forEach((n) => n.classList.remove("hit")); }
 function peek(cites, on) { for (const c of cites) { const n = document.querySelector('[data-line="' + lineId(c) + '"]'); if (n) n.classList.toggle("peek", on); } }
 function peekRows(c, on) { const users = draft().entries.filter((e) => e.cites.some((x) => lineId(x) === lineId(c))).map(keyOf); document.querySelectorAll("tr.row").forEach((tr) => { if (users.includes(tr.dataset.key)) tr.classList.toggle("peek", on); }); }
-function clearHits() { document.querySelectorAll(".hit").forEach((n) => n.classList.remove("hit")); }
 
-function ruleBlock(ruleId) {
+function sourceNote(ruleId) {
   const [st, ...rest] = ruleId.split("."); const key = rest.join(".");
   const src = data.rules[st] && data.rules[st].sources && data.rules[st].sources[key];
+  if (!src) return null;
   const p = el("p", "small");
-  p.append(el("span", "pill state", ruleId), " ");
-  if (src && src.url) {
-    p.append(el("span", "pill " + (src.level === "read" ? "ok" : "warn"), src.level), " ");
-    const a = el("a", "", src.url); a.href = src.url; a.target = "_blank"; a.rel = "noopener"; p.append(a);
-  } else if (src) {
-    p.append(el("span", "pill warn", "unverified"), " no official source found; a person decides");
-  }
+  if (src.url) {
+    const host = new URL(src.url).hostname.replace(/^www\./, "");
+    p.append("Based on the state's own rule: "); const a = el("a", "", host); a.href = src.url; a.target = "_blank"; a.rel = "noopener"; p.append(a, " ",
+      el("span", "pill " + (src.level === "read" ? "ok" : "warn"), src.level === "read" ? "read on the official page" : "seen in a search excerpt, re-check"));
+  } else p.append(el("span", "pill warn", "could not confirm this rule, so a person decides"));
+  p.append(el("span", "t", ruleId));
   return p;
 }
 
@@ -192,11 +260,12 @@ function showEntry(e, row, quiet) {
   const b = el("div", "block");
   b.append(el("p", "", e.why));
   const want = data.expected[keyOf(e)], got = totals(draft().entries)[keyOf(e)];
-  if (want === undefined) b.append(el("p", "wrong", "The hand-worked answer has no value in this field."));
-  else if (want !== got) b.append(el("p", "wrong", "The hand-worked answer for this field is " + fmt(want) + "."));
-  for (const c of e.cites) b.append(el("p", "small muted", "Source: page " + c.page + " (" + c.page_title + "), line " + c.line + ": " + c.text));
-  if (!e.cites.length) b.append(el("p", "wrong", "No source line."));
-  for (const r of e.rule_ids) b.append(ruleBlock(r));
+  if (want === undefined) b.append(el("p", "wrong", "This number should not be here at all."));
+  else if (want !== got && got !== e.amount) b.append(el("p", "wrong", "This spot was filled in more than once and now adds up to " + fmt(got) + ". The correct amount is " + fmt(want) + "."));
+  else if (want !== got) b.append(el("p", "wrong", "This is wrong. The correct amount here is " + fmt(want) + "."));
+  if (e.cites.length) b.append(el("p", "small muted", "It comes from the highlighted line on page " + e.cites[0].page + " of the form."));
+  else b.append(el("p", "wrong", "Nothing on the form supports this number."));
+  for (const r of e.rule_ids) { const n = sourceNote(r); if (n) b.append(n); }
   d.append(b);
 }
 
@@ -206,38 +275,53 @@ function showLine(c, node) {
   document.querySelectorAll("tr.row").forEach((tr) => { if (users.some((e) => keyOf(e) === tr.dataset.key)) tr.classList.add("hit"); });
   const d = $("detail"); d.replaceChildren();
   const b = el("div", "block");
-  b.append(el("p", "", "Page " + c.page + ", line " + c.line + ": " + c.text));
-  if (users.length) for (const e of users) b.append(el("p", "small", "Feeds " + e.worksheet + " / " + e.state + " / " + e.field + " = " + fmt(e.amount)));
-  else b.append(el("p", "small muted", "No worksheet field uses this line."));
+  if (users.length) { b.append(el("p", "", "This line of the form feeds:")); for (const e of users) b.append(el("p", "small", whereLabel(e) + ", as \u201c" + whatLabel(e) + "\u201d: " + fmt(e.amount))); }
+  else b.append(el("p", "", "Nothing on the tax return uses this line."));
   const fl = draft().flags.filter((f) => f.cites.some((x) => lineId(x) === lineId(c)));
-  for (const f of fl) b.append(el("p", "small", f.severity.toUpperCase() + " " + f.code + ": " + f.message));
+  for (const f of fl) b.append(el("p", "small " + (f.severity === "error" ? "wrong" : "muted"), f.message));
   d.append(b);
 }
 
+const SEV = { error: ["err", "Mistake caught"], warn: ["warn", "Needs a person"], info: ["info", "Worth a look"] };
+
 function render() {
-  const dr = draft(), p = data.packet;
+  const dr = draft(), p = data.packet, home = data.context.resident_state;
   const errs = dr.flags.filter((f) => f.severity === "error").length, warns = dr.flags.filter((f) => f.severity === "warn").length;
   const got = totals(dr.entries); const keys = Object.keys(data.expected);
   const right = keys.filter((k) => got[k] === data.expected[k]).length;
   const extra = Object.keys(got).filter((k) => !(k in data.expected)).length;
-  const s = $("summary"); s.replaceChildren();
-  s.append(el("b", "", data.title), " \u00b7 " + p.entity + " (" + p.type + ", EIN " + p.ein + "), tax year " + p.year + " \u00b7 client resident state ", el("b", "", data.context.resident_state),
-    " \u00b7 fields matching the hand-worked answer: ", el("b", "", right + "/" + keys.length), extra ? " (+" + extra + " that should not be there)" : "",
-    " \u00b7 ", el("span", "pill " + (errs ? "err" : "ok"), errs + " error" + (errs === 1 ? "" : "s")), " ", el("span", "pill " + (warns ? "warn" : "ok"), warns + " for review"));
-  if (data.why) { const w = el("div", "small"); w.textContent = data.why; s.append(w); }
+  const wrong = keys.length - right + extra;
+
+  const others = [...new Set(p.pages.map((pg) => pg.title.split(" ")[0].toUpperCase()).filter((st) => STATES[st] && st !== home))].map(stateName);
+  const st = $("story"); st.replaceChildren();
+  const who = el("div", "who");
+  who.append(el("b", "", p.partner), " lives in ", el("b", "", stateName(home)), " and owns part of ", el("b", "", p.entity), others.length ? ", which earned money in " + others.join(", ").replace(/, ([^,]*)$/, " and $1") + "." : ".");
+  st.append(who);
+  const good = wrong === 0 && errs === 0;
+  const v = el("div", "verdict " + (good ? "good" : "bad"));
+  if (good) v.textContent = "\u2713 All " + keys.length + " numbers landed in the right place." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
+  else v.textContent = "\u2717 " + plural(wrong, "number is", "numbers are") + " wrong or missing. " + (errs ? "The built-in checks caught it." : "The built-in checks only warned.");
+  st.append(v);
+  if (router === "naive") st.append(el("div", "note", "This is what happens when numbers are filled in one by one with no plan. Switch to \u201cWith planning\u201d to see the fix."));
+  else if (data.why) st.append(el("div", "note", data.why));
 
   const used = new Set(); dr.entries.forEach((e) => e.cites.forEach((c) => used.add(lineId(c))));
-  const unrouted = new Set(); dr.flags.filter((f) => f.code === "AMOUNT_NOT_ROUTED" || f.code === "STATE_INCOME_OMITTED" || f.code === "LINE_NOT_UNDERSTOOD").forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
+  const unrouted = new Set(); dr.flags.filter((f) => ["AMOUNT_NOT_ROUTED", "STATE_INCOME_OMITTED", "LINE_NOT_UNDERSTOOD"].includes(f.code)).forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
   const pk = $("packet"); pk.replaceChildren();
   for (const page of p.pages) {
-    pk.append(el("div", "page-title", "Page " + page.page + " \u00b7 " + page.title + " \u00b7 " + page.year));
+    const [nice, raw] = pageLabel(page.title);
+    const t = el("div", "page-title", "Page " + page.page + " \u00b7 " + nice); t.append(el("span", "t", raw)); pk.append(t);
     page.lines.forEach((text, i) => {
-      const c = { page: page.page, line: i + 1, text: text };
-      const row = el("div", "src" + (unrouted.has(lineId(c)) ? " unused-amount" : used.has(lineId(c)) ? " used" : ""));
-      row.dataset.line = lineId(c); row.tabIndex = 0; row.setAttribute("role", "button");
-      row.append(el("span", "n", String(i + 1)), el("span", "", text));
-      row.onmouseenter = () => peekRows(c, true); row.onmouseleave = () => peekRows(c, false);
-      row.onclick = () => showLine(c, row); row.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showLine(c, row); } };
+      const c = { page: page.page, line: i + 1, text: text }; const pl = plainLine(text);
+      const row = el("div", "src" + (pl.meta ? " meta" : unrouted.has(lineId(c)) ? " unused-amount" : used.has(lineId(c)) ? " used" : ""));
+      row.dataset.line = lineId(c);
+      const lab = el("span", "lab"); if (pl.tag) lab.append(el("span", "tag", pl.tag)); lab.append(pl.label); row.append(lab);
+      if (pl.amount) row.append(el("span", "amt", fmt(Number(pl.amount.replace(/[(),$]/g, "")) * (/^\(/.test(pl.amount) ? -1 : 1))));
+      if (!pl.meta) {
+        row.tabIndex = 0; row.setAttribute("role", "button");
+        row.onmouseenter = () => peekRows(c, true); row.onmouseleave = () => peekRows(c, false);
+        row.onclick = () => showLine(c, row); row.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showLine(c, row); } };
+      }
       pk.append(row);
     });
   }
@@ -246,58 +330,57 @@ function render() {
   for (const e of dr.entries) {
     const tr = el("tr", "row"); tr.dataset.key = keyOf(e); tr.tabIndex = 0;
     const want = data.expected[keyOf(e)]; const ok = want !== undefined && want === got[keyOf(e)];
-    tr.append(el("td", "small", e.worksheet)); const st = el("td"); st.append(el("span", "pill state", e.state)); tr.append(st);
-    tr.append(el("td", "field", e.field), el("td", "num", fmt(e.amount)));
-    const chk = el("td"); chk.append(el("span", "pill " + (ok ? "ok" : "err"), ok ? "matches" : "differs")); tr.append(chk);
+    tr.append(el("td", "where", whereLabel(e)));
+    const what = el("td", "what", whatLabel(e)); what.append(el("span", "t", e.worksheet + " / " + e.field)); tr.append(what);
+    tr.append(el("td", "num", fmt(e.amount)));
+    const chk = el("td"); chk.append(el("span", "pill " + (ok ? "ok" : "err"), ok ? "\u2713 right" : "\u2717 wrong")); tr.append(chk);
     tr.onmouseenter = () => peek(e.cites, true); tr.onmouseleave = () => peek(e.cites, false);
     tr.onclick = () => showEntry(e, tr); tr.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showEntry(e, tr); } };
     tb.append(tr);
   }
   for (const k of keys.filter((k) => !(k in got))) {
-    const [w, stt, f] = k.split("|"); const tr = el("tr");
-    tr.append(el("td", "small", w)); const st = el("td"); st.append(el("span", "pill state", stt)); tr.append(st);
-    tr.append(el("td", "field", f), el("td", "num wrong", "missing " + fmt(data.expected[k])));
-    const chk = el("td"); chk.append(el("span", "pill err", "missing")); tr.append(chk); tb.append(tr);
+    const [w, stt, f] = k.split("|"); const fake = { worksheet: w, state: stt, field: f }; const tr = el("tr");
+    tr.append(el("td", "where", whereLabel(fake)), el("td", "what", whatLabel(fake)), el("td", "num wrong", fmt(data.expected[k])));
+    const chk = el("td"); chk.append(el("span", "pill err", "\u2717 left out")); tr.append(chk); tb.append(tr);
   }
 
   const fl = $("flags"); fl.replaceChildren();
-  if (!dr.flags.length) fl.append(el("div", "block muted", "No flags."));
+  if (!dr.flags.length) fl.append(el("div", "block muted", "Nothing. This one is ready to go."));
   const order = { error: 0, warn: 1, info: 2 };
   for (const f of [...dr.flags].sort((a, b) => order[a.severity] - order[b.severity])) {
     const b = el("div", "block" + (f.cites.length ? " flag" : "")); const head = el("p");
-    if (f.cites.length) { b.tabIndex = 0; b.title = "Show the source line"; const go = () => { const n = document.querySelector('[data-line="' + lineId(f.cites[0]) + '"]'); if (n) showLine(f.cites[0], n); n && n.scrollIntoView({ block: "center", behavior: "smooth" }); }; b.onclick = go; b.onkeydown = (ev) => { if (ev.key === "Enter") go(); }; }
-    head.append(el("span", "pill " + (f.severity === "error" ? "err" : f.severity), f.severity), " ", el("span", "pill state", f.state), " ", el("span", "small muted", f.code));
-    b.append(head, el("p", "", f.message));
-    if (f.cites.length) b.append(el("p", "small muted", "Source: " + f.cites.map((c) => "page " + c.page + " line " + c.line).join(", ")));
+    if (f.cites.length) { b.tabIndex = 0; b.title = "Show the line this is about"; const go = () => { const n = document.querySelector('[data-line="' + lineId(f.cites[0]) + '"]'); if (n) { showLine(f.cites[0], n); n.scrollIntoView({ block: "center", behavior: "smooth" }); } }; b.onclick = go; b.onkeydown = (ev) => { if (ev.key === "Enter") go(); }; }
+    head.append(el("span", "pill " + SEV[f.severity][0], SEV[f.severity][1]));
+    if (f.state !== "US") head.append(" ", el("span", "pill state", stateName(f.state)));
+    b.append(head, el("p", "", f.message), el("span", "t", f.code));
     fl.append(b);
   }
 
   const pl = $("plan"); pl.replaceChildren();
-  if (!dr.plan) pl.append(el("div", "block muted", "The naive router has no planning step. It fills fields as it meets them."));
+  if (!dr.plan) pl.append(el("div", "block muted", "There was no plan. Each number was filled in as it was found, which is how the mistakes above happen."));
   else dr.plan.steps.forEach((stp, i) => {
-    const b = el("div", "block"); const head = el("p");
-    head.append(el("span", "pill state", stp.state), " ", el("span", "small muted", (i + 1) + ". " + stp.decision));
-    if (stp.needs_judgment) head.append(" ", el("span", "pill warn", "needs judgment"));
-    b.append(head, el("p", "", stp.explanation));
-    for (const r of stp.rule_ids) if (data.rules[r.split(".")[0]]) b.append(ruleBlock(r));
+    const b = el("div", "block");
+    b.append(el("p", "", (i + 1) + ". " + stp.explanation), el("span", "t", stp.state + " / " + stp.decision));
+    for (const r of stp.rule_ids) if (data.rules[r.split(".")[0]]) { const n = sourceNote(r); if (n) b.append(n); }
     pl.append(b);
   });
+
   const rows = [...document.querySelectorAll("tr.row")];
   let pick = dr.entries.findIndex((e) => data.expected[keyOf(e)] !== got[keyOf(e)]);
-  if (pick < 0) pick = dr.entries.findIndex((e) => e.worksheet !== "FED_K1_" + p.type);
+  if (pick < 0) pick = dr.entries.findIndex((e) => e.state !== "US");
   if (pick < 0) pick = 0;
   if (rows[pick]) showEntry(dr.entries[pick], rows[pick], true);
 }
 
 async function load(name) { data = await getJSON("/api/case/" + encodeURIComponent(name)); render(); }
-
 function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", String(r === "planned")); $("r-naive").setAttribute("aria-pressed", String(r === "naive")); if (data) render(); }
 
 (async function init() {
   const cases = await getJSON("/api/cases");
-  for (const c of cases) { const o = el("option", "", c.name.replace(/_/g, " ") + " \u00b7 " + c.title); o.value = c.name; $("case").append(o); }
+  for (const c of cases) { const o = el("option", "", c.title); o.value = c.name; $("case").append(o); }
   $("case").onchange = (e) => load(e.target.value);
   $("r-planned").onclick = () => setRouter("planned"); $("r-naive").onclick = () => setRouter("naive");
+  $("tech").onchange = (e) => document.body.classList.toggle("tech", e.target.checked);
   $("dlg-close").onclick = () => $("dlg").close();
   $("dlg").onclick = (ev) => { if (ev.target === $("dlg")) $("dlg").close(); };
   const step = (d) => { const sel = $("case"); const i = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + d)); if (i !== sel.selectedIndex) { sel.selectedIndex = i; load(sel.value); } };
@@ -308,16 +391,14 @@ function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", 
     else if (ev.key === "n" || ev.key === "N") setRouter(router === "planned" ? "naive" : "planned");
   });
   $("eval").onclick = async () => {
-    $("dlg-body").textContent = "Running..."; $("dlg").showModal();
-    const r = await getJSON("/api/eval"); const s = r.eval.summary, m = r.mutations;
-    const lines = ["CASES", "Planned router: " + s.planned_exact_cases + "/" + s.cases + " cases exact, " + s.planned_fields_right + "/" + s.fields + " fields",
-      "Naive router:   " + s.naive_exact_cases + "/" + s.cases + " cases exact, " + s.naive_fields_right + "/" + s.fields + " fields",
-      "Wrong naive drafts: " + s.naive_wrong_cases + " (blocked by an error flag: " + s.naive_wrong_caught_by_checks + ", warning only: " + s.naive_wrong_warned_only + ", missed: " + s.naive_wrong_missed + ")",
-      "False alarms on correct drafts: " + s.false_alarms_on_correct_drafts, "",
-      "MUTATION TEST (damage applied to correct drafts)", "kind".padEnd(28) + "tried  error  warn  missed"];
-    for (const [k, t] of Object.entries(m.by_kind)) lines.push(k.padEnd(28) + String(t.tried).padStart(5) + String(t.error).padStart(7) + String(t.warn).padStart(6) + String(t.missed).padStart(8));
-    lines.push("total".padEnd(28) + String(m.total.tried).padStart(5) + String(m.total.error).padStart(7) + String(m.total.warn).padStart(6) + String(m.total.missed).padStart(8));
-    $("dlg-body").textContent = lines.join("\n");
+    const body = $("dlg-body"); body.textContent = "Checking..."; $("dlg").showModal();
+    const r = await getJSON("/api/eval"); const s = r.eval.summary, m = r.mutations.total;
+    body.replaceChildren();
+    const line = (strong, rest) => { const p = el("p"); p.append(el("b", "", strong), " " + rest); body.append(p); };
+    line("With planning:", "all " + s.planned_exact_cases + " of " + s.cases + " example forms come out right.");
+    line("Without planning:", "only " + s.naive_exact_cases + " of " + s.cases + " come out right.");
+    line("The safety net:", "I broke correct answers on purpose " + m.tried + " times. The checks noticed " + (m.tried - m.missed) + " of them" + (s.false_alarms_on_correct_drafts === 0 ? ", and raised no false alarms on correct answers." : "."));
+    body.append(el("p", "small muted", "These are forms I wrote myself, so this shows the idea works, not that it is ready for real tax returns."));
   };
   if (cases.length) load(cases[0].name);
 })();

@@ -1,6 +1,6 @@
 {
-  "title": "Nonresident schedule issued to a resident",
-  "why": "The entity treated a Pennsylvania resident as a nonresident and withheld. Context beyond the document catches it.",
+  "title": "Resident treated as an outsider",
+  "why": "The business treated a Pennsylvania resident as an outsider and took tax out. Knowing where the owner really lives catches it.",
   "origin": "hand_written",
   "approved": true,
   "context": {

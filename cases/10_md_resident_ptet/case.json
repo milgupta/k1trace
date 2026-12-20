@@ -1,6 +1,6 @@
 {
-  "title": "Maryland resident with a Maryland PTE credit",
-  "why": "Resident path: the supplement supplies a credit and an addback, and nothing goes in the nonresident grid.",
+  "title": "Owner and business in the same state",
+  "why": "The owner lives in the same state as the business, so only that state's adjustments and credit matter.",
   "origin": "hand_written",
   "approved": true,
   "context": {

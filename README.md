@@ -2,6 +2,8 @@
 
 Drop in a K-1 PDF. Claude reads it, a planner decides where every number goes on the owner's tax returns, and a set of checks audits the AI's work. Every number on the result traces back to the page it came from, the rule that put it there, and the official source for that rule.
 
+**Try it in your browser: [milgupta.github.io/k1trace](https://milgupta.github.io/k1trace/)** (replays Claude's saved readings of 18 photocopied sample forms; no install, no key).
+
 I built this after reading Accrual's post on [K-1 processing](https://accrual.com/insights/k-1-processing). The post argues that K-1s are "a comprehension problem", that the hard part is state routing, and that most tools collapse three layers (document understanding, planning, worksheet population) into one. It describes two real failures, both caused by defaulting to the resident path:
 
 1. A partnership K-1 with Pennsylvania-sourced income for a nonresident, where the amount was entered on the federal lines instead of the state grid.
@@ -190,7 +192,8 @@ The first time I ran it, 18 duplicated payments and credits passed every check. 
 ```
 k1trace/      model, AI reader, text reader, planner, populate, checks, corrections, evaluate, server
 samples/      18 sample K-1 PDFs, their photocopied versions, and Claude's saved readings
-tools/        make_pdfs.py, which draws the samples
+tools/        make_pdfs.py draws the samples; build_static.py builds the hosted demo
+docs/         the hosted demo (generated; served by GitHub Pages)
 rules/        states.json
 cases/        18 packets with hand-worked answers
 web/          review screen (one HTML file)

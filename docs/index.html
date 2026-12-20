@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k1trace</title>
+<script>if (new URLSearchParams(location.search).has("light")) document.documentElement.classList.add("light");</script>
+<script>window.K1_STATIC = true; document.documentElement.classList.add('light');</script>
+<style>
+  :root {
+    --bg: #f3f4f6; --panel: #ffffff; --ink: #111111; --muted: #6b7280; --line: #e6e8ec;
+    --accent: #2563eb; --accent-soft: #e8f0fe; --btn: #151515; --btn-ink: #ffffff;
+    --err: #b42318; --err-soft: #fdecea; --warn: #92600a; --warn-soft: #fdf3d8;
+    --ok: #17703f; --ok-soft: #e3f4ea; --chip: #f1f3f6;
+    --sky-a: #c9dcf6; --sky-b: #dfe9f8; --sky-c: #f3f4f6; --cloud: rgba(255,255,255,.75);
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06);
+    --sans: "Instrument Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      --bg: #0f1114; --panel: #181b20; --ink: #ececec; --muted: #9aa3af; --line: #2a2f37;
+      --accent: #8ab4ff; --accent-soft: #1c2a44; --btn: #f2f2f2; --btn-ink: #111111;
+      --err: #ff9a8f; --err-soft: #3b2220; --warn: #e8bd62; --warn-soft: #382d1a;
+      --ok: #7fd3a0; --ok-soft: #1b3226; --chip: #23272e;
+      --sky-a: #1b2740; --sky-b: #172033; --sky-c: #0f1114; --cloud: rgba(255,255,255,.05);
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--ink); font: 14.5px/1.55 var(--sans); position: relative; min-height: 100vh; }
+  /* Soft sky panel behind the top of the page. */
+  body::before { content: ""; position: absolute; z-index: -1; top: 10px; left: 12px; right: 12px; height: 400px; border-radius: 28px;
+    background:
+      radial-gradient(42% 60% at 14% 34%, var(--cloud), transparent 70%),
+      radial-gradient(36% 52% at 84% 22%, var(--cloud), transparent 70%),
+      radial-gradient(30% 40% at 58% 78%, var(--cloud), transparent 72%),
+      linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 52%, var(--sky-c) 100%); }
+  .em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+  header { position: sticky; top: 14px; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+           max-width: 1240px; margin: 14px auto 0; padding: 9px 12px 9px 18px; background: var(--panel);
+           border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); width: calc(100% - 48px); }
+  h1 { font-size: 17px; font-weight: 600; margin: 0 6px 0 0; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+  h1::before { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  select, button { font: 500 14px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 13px; }
+  select { max-width: min(520px, 100%); }
+  button { cursor: pointer; transition: background .15s, border-color .15s, transform .05s; }
+  button:hover { border-color: var(--muted); } button:active { transform: translateY(1px); }
+  button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  #eval, #dlg-close { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .seg { display: inline-flex; gap: 4px; background: var(--chip); border-radius: 12px; padding: 3px; }
+  .seg button { border: 0; background: transparent; border-radius: 9px; padding: 6px 12px; color: var(--muted); }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+  .spacer { flex: 1; }
+  .hero { max-width: 900px; margin: 0 auto; padding: 46px 24px 6px; text-align: center; }
+  .hero h2 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.08; font-weight: 400; letter-spacing: -0.035em; margin: 0 0 14px; }
+  .summary { font-family: var(--serif); font-size: 16px; color: var(--muted); line-height: 1.6; }
+  .summary b { color: var(--ink); font-weight: 600; font-family: var(--sans); font-size: 14.5px; }
+  .summary .small { margin-top: 6px; font-style: italic; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 18px; padding: 26px 24px 56px; max-width: 1288px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+  section > h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 0; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
+  #packet { padding-bottom: 12px; }
+  .page-title { font-weight: 600; padding: 14px 18px 6px; letter-spacing: -0.01em; }
+  .src { display: flex; gap: 10px; padding: 3px 18px; font-family: var(--mono); font-size: 12.5px; cursor: pointer; border-left: 3px solid transparent; }
+  .src .n { color: var(--muted); width: 22px; text-align: right; flex: none; user-select: none; opacity: .7; }
+  .src:hover { background: var(--chip); }
+  .src.used { border-left-color: var(--line); }
+  .src.hit { background: var(--accent-soft); border-left-color: var(--accent); }
+  .src.unused-amount { border-left-color: #e0a100; background: var(--warn-soft); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tr.row { cursor: pointer; transition: background .12s; } tr.row:hover { background: var(--chip); }
+  tr.row.hit { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+  td.num { text-align: right; font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.field { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; min-width: 150px; }
+  section[aria-label="Worksheet"] { overflow-x: auto; }
+  section[aria-label="Worksheet"] th, section[aria-label="Worksheet"] td { padding-left: 12px; padding-right: 12px; }
+  section[aria-label="Worksheet"] th:first-child, section[aria-label="Worksheet"] td:first-child { padding-left: 18px; }
+  td.small { white-space: nowrap; font-size: 12px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .pill.err { background: var(--err-soft); color: var(--err); } .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.info { background: var(--accent-soft); color: var(--accent); } .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.state { background: var(--chip); color: var(--muted); }
+  .wrong { color: var(--err); font-weight: 600; }
+  .block { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .block:last-child { border-bottom: 0; }
+  .block p { margin: 3px 0; } .muted { color: var(--muted); } .small { font-size: 12.5px; }
+  a { color: var(--accent); word-break: break-all; }
+  .stack { display: grid; gap: 18px; align-content: start; }
+  .detail { min-height: 104px; }
+  .detail .block > p:first-child { font-family: var(--serif); font-size: 16.5px; line-height: 1.5; }
+  pre { margin: 0; padding: 16px 18px; font-family: var(--mono); font-size: 12px; overflow-x: auto; white-space: pre; }
+  dialog { border: 1px solid var(--line); border-radius: 20px; background: var(--panel); color: var(--ink); max-width: min(960px, 94vw); padding: 0; box-shadow: 0 24px 64px rgba(16,24,40,.25); }
+  dialog::backdrop { background: rgba(15,17,20,.45); backdrop-filter: blur(3px); }
+  .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--line); }
+  /* UX */
+  section[aria-label="Source packet"] { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; }
+  @media (max-width: 900px) { section[aria-label="Source packet"] { position: static; max-height: none; } }
+  .src.peek { background: var(--accent-soft); border-left-color: var(--accent); }
+  tr.row.peek { background: var(--accent-soft); }
+  .flag { cursor: pointer; transition: background .12s; } .flag:hover { background: var(--chip); }
+  .nav-btn { padding: 8px 11px; }
+  .hint { font-size: 12px; color: var(--muted); }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--panel); }
+  @media (prefers-reduced-motion: no-preference) {
+    main > *, .stack > * { animation: rise .35s ease both; }
+    .detail .block { animation: fade .2s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  }
+
+  /* Plain-language layer */
+  .explain { font-family: var(--serif); font-size: 17px; line-height: 1.6; color: var(--muted); max-width: 660px; margin: 0 auto 18px; }
+  .story { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 16px 20px; max-width: 760px; margin: 0 auto; text-align: left; }
+  .story .who { font-size: 16px; line-height: 1.5; }
+  .story .verdict { margin-top: 8px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+  .story .verdict.good { color: var(--ok); } .story .verdict.bad { color: var(--err); }
+  .story .note { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+  .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--btn); color: var(--btn-ink); font: 600 12px var(--sans); margin-right: 8px; letter-spacing: 0; }
+  section > h2 { text-transform: none; letter-spacing: -0.01em; font-size: 15px; color: var(--ink); display: flex; align-items: center; }
+  section > h2 small { font-weight: 400; color: var(--muted); margin-left: 8px; font-size: 13px; }
+  .src { font-family: var(--sans); font-size: 14px; padding: 6px 18px; justify-content: space-between; align-items: baseline; }
+  .src .lab { flex: 1; } .src .amt { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .src .tag { font-size: 11px; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 1px 8px; margin-right: 8px; }
+  .src.meta { color: var(--muted); cursor: default; font-size: 13px; } .src.meta:hover { background: transparent; }
+  .page-title small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  td.where { font-weight: 500; white-space: nowrap; } td.what { min-width: 180px; }
+  .t { display: none; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  body.tech .t { display: block; margin-top: 2px; }
+  details.more { border-top: 1px solid var(--line); } details.more summary { cursor: pointer; padding: 14px 18px; font-weight: 500; color: var(--muted); }
+  details.more[open] summary { border-bottom: 1px solid var(--line); color: var(--ink); }
+  .techbar { text-align: center; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+  .techbar label { cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+  .plain { padding: 20px 22px; font-family: var(--serif); font-size: 17px; line-height: 1.6; } .plain p { margin: 0 0 12px; } .plain b { font-family: var(--sans); font-size: 15.5px; }
+  section[aria-label="Source packet"] h2 { position: sticky; top: 0; background: var(--panel); z-index: 1; }
+  /* Upload */
+  .drop { max-width: 760px; margin: 0 auto 16px; padding: 22px 20px; border: 2px dashed #b9c8e4; border-radius: 22px; background: rgba(255,255,255,.72);
+          cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--panel); } .drop.over { transform: scale(1.01); }
+  .drop .big { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; } .drop .big u { color: var(--accent); text-underline-offset: 3px; }
+  .drop .sub { color: var(--muted); font-family: var(--serif); font-size: 15px; margin-top: 4px; }
+  .drop .try { margin-top: 14px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--muted); }
+  .drop .try select { max-width: 300px; } .drop .try button { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+  .drop.busy { cursor: progress; border-style: solid; border-color: var(--accent); }
+  .steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; font-size: 13.5px; }
+  .steps span { padding: 4px 12px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .steps span.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .steps span.on::after { content: " \2026"; }
+  .steps span.done { background: var(--ok-soft); color: var(--ok); } .steps span.done::before { content: "\2713  "; }
+  .err { color: var(--err); font-weight: 600; margin-top: 10px; }
+  .ai { margin-top: 8px; font-size: 13.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ai select { padding: 4px 8px; font-size: 13.5px; }
+  #pdf { width: 100%; height: 430px; border: 0; border-bottom: 1px solid var(--line); background: var(--chip); display: block; }
+  .readhead { padding: 12px 18px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>k1trace</h1>
+  <button class="nav-btn" id="prev" aria-label="Previous example">&larr;</button>
+  <select id="case" aria-label="Example"></select>
+  <button class="nav-btn" id="next" aria-label="Next example">&rarr;</button>
+  <div class="seg" role="group" aria-label="Approach">
+    <button id="r-planned" aria-pressed="true">With planning</button>
+    <button id="r-naive" aria-pressed="false">Without planning</button>
+  </div>
+  <span class="spacer"></span>
+  <button id="eval">How well does it work?</button>
+</header>
+<div class="hero">
+  <h2>Drop in a K-1. <span class="em">Get an answer you can check.</span></h2>
+  <p class="explain">A K-1 is a tax form a business sends to each of its owners. The hard part is putting every number in the right place on the owner's tax return, especially when the business earns money in other states. Here an AI model reads the form, and everything it reads is traced back to the page and checked.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload a K-1 PDF">
+    <div id="drop-idle">
+      <div class="big">Drop a K-1 PDF here, or <u>choose a file</u></div>
+      <div class="sub">Claude reads the form twice, independently. The planner places every number. The checks compare the readings and audit the result.</div>
+      <div class="try">No K-1 handy? <select id="sample" aria-label="Sample K-1"></select><button id="sample-go">Read this sample with Claude</button></div>
+    </div>
+    <div id="drop-busy" hidden>
+      <div class="big" id="busy-title">Reading the form</div>
+      <div class="steps"><span id="st1">Claude reads the PDF, twice</span><span id="st2">Plan where each number goes</span><span id="st3">Audit the result</span></div>
+    </div>
+    <div class="err" id="drop-err" hidden></div>
+    <input type="file" id="file" accept="application/pdf" hidden>
+  </div>
+  <div class="story" id="story"></div>
+</div>
+<main>
+  <section aria-label="Source packet">
+    <h2><span class="step">1</span>The form that came in</h2>
+    <iframe id="pdf" title="The uploaded PDF" hidden></iframe>
+    <div class="readhead" id="readhead" hidden>What Claude read from it</div>
+    <div id="packet"></div>
+  </section>
+  <div class="stack">
+    <section aria-label="Worksheet"><h2><span class="step">2</span>Where each number goes <small>click a row to see why</small></h2>
+      <div class="detail" id="detail"></div>
+      <table><thead><tr><th>On which tax return</th><th>As what</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+      <tbody id="entries"></tbody></table>
+    </section>
+    <section aria-label="Flags"><h2><span class="step">3</span>What a person should look at</h2><div id="flags"></div>
+      <details class="more"><summary>How it decided, step by step</summary><div id="plan"></div></details>
+    </section>
+  </div>
+</main>
+<div class="techbar"><label><input type="checkbox" id="tech"> Show technical names and rule ids</label> &nbsp;&middot;&nbsp; Demo on made-up forms. Not tax advice. &nbsp;&middot;&nbsp; <a href="https://github.com/milgupta/k1trace">Code on GitHub</a></div>
+<dialog id="dlg"><div class="dlg-head"><strong>How well does it work?</strong><button id="dlg-close">Close</button></div><div id="dlg-body" class="plain">Checking...</div></dialog>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const fmt = (n) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
+const lineId = (c) => c.page + ":" + c.line;
+const STATES = { CA: "California", IL: "Illinois", MD: "Maryland", MI: "Michigan", MN: "Minnesota", NJ: "New Jersey", NY: "New York", PA: "Pennsylvania" };
+const stateName = (st) => STATES[st] || st;
+let data = null, router = "planned";
+
+// On the hosted demo there is no server: the same answers are read from saved files.
+const STATIC = !!window.K1_STATIC;
+function staticPath(url) {
+  const u = url.split("?")[0];
+  if (u === "/api/cases") return "data/cases.json";
+  if (u === "/api/samples") return "data/samples.json";
+  if (u === "/api/eval") return "data/eval.json";
+  if (u.startsWith("/api/case/")) return "data/case/" + u.slice(10) + ".json";
+  if (u.startsWith("/api/upload/")) return "data/upload/" + u.slice(12) + ".json";
+  return u;
+}
+async function getJSON(url) { const r = await fetch(STATIC ? staticPath(url) : url); return r.json(); }
+function draft() { return data[router]; }
+function keyOf(e) { return e.worksheet + "|" + e.state + "|" + e.field; }
+function totals(entries) { const m = {}; for (const e of entries) m[keyOf(e)] = (m[keyOf(e)] || 0) + e.amount; return m; }
+function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+
+// Technical field names turned into words a non-accountant can read.
+const FED = { ordinary_business_income: "Business income", ordinary_income_scorp: "Business income", interest_income: "Interest", interest: "Interest",
+  distributions_cash: "Cash paid out to the owner", distributions: "Cash paid out to the owner", guaranteed_payments: "Guaranteed payments",
+  net_rental_real_estate: "Rental income", rental_real_estate_scorp: "Rental income", net_long_term_gain: "Long-term gain", lt_capital_gain: "Long-term gain",
+  ordinary_dividends: "Dividends", dividends_ordinary: "Dividends", qualified_dividends: "Qualified dividends", dividends_qualified: "Qualified dividends",
+  self_employment_earnings: "Self-employment earnings" };
+function whatLabel(e) {
+  const f = e.field;
+  if (f.startsWith("state_use_amount:")) return "Income earned there (" + f.split(":")[1] + ")";
+  if (f === "state_tax_withheld") return "Tax already taken out for that state";
+  if (f === "composite_tax_paid") return "Tax the business paid for them";
+  if (f === "ptet_credit") return "Credit for tax the business already paid";
+  if (f === "ptet_paid_pending_confirmation") return "Tax the business paid (credit not confirmed yet)";
+  if (f.startsWith("addition:")) return "Add back: " + f.split(":")[1];
+  if (f.startsWith("subtraction:")) return "Subtract: " + f.split(":")[1];
+  if (f.startsWith("unmapped_box_")) return "Box " + f.slice(13) + " (no matching place, enter by hand)";
+  return FED[f] || (f.charAt(0).toUpperCase() + f.slice(1)).replace(/_/g, " ");
+}
+function whereLabel(e) { return e.state === "US" ? "Federal return" : stateName(e.state) + (e.state === data.context.resident_state ? " return (home state)" : " return"); }
+
+// One line of the form, rewritten in plain words. Returns {tag, label, amount, meta}.
+function plainLine(text) {
+  const parts = text.split("|").map((x) => x.trim());
+  const head = parts[0].toLowerCase();
+  if (parts.length === 3 && head.startsWith("box ")) return { tag: parts[0], label: parts[1], amount: parts[2] };
+  if (parts.length === 3 && head === "income") return { label: "Income earned in this state (" + parts[1] + ")", amount: parts[2] };
+  if (parts.length === 2 && head === "withholding") return { label: "Tax already taken out for this state", amount: parts[1] };
+  if (parts.length === 2 && head === "composite tax") return { label: "Tax the business paid for them", amount: parts[1] };
+  if (parts.length === 2 && head === "ptet credit") return { label: "Credit for tax the business already paid", amount: parts[1] };
+  if (parts.length === 3 && head === "addition") return { label: "Add back: " + parts[1], amount: parts[2] };
+  if (parts.length === 3 && head === "subtraction") return { label: "Subtract: " + parts[1], amount: parts[2] };
+  if (head.startsWith("basis:")) return { label: "Sent to the owner as a " + text.split(":")[1].trim() + " of this state", meta: true };
+  if (parts.length === 1 && /^(entity|ein|partner|shareholder|final k-1):/i.test(text)) return { label: text.replace(/^Entity:/i, "Business:").replace(/^EIN:/i, "Tax ID:").replace(/^(Partner|Shareholder):/i, "Owner:").replace(/^Final K-1:/i, "Last form from this business:"), meta: true };
+  return { label: text };
+}
+function pageLabel(title) {
+  const st = title.split(" ")[0].toUpperCase();
+  if (STATES[st]) return [stateName(st) + " page", title];
+  if (/Schedule K-1/.test(title)) return ["The main federal form", title];
+  return ["Notes from the business", title];
+}
+
+function clearHits() { document.querySelectorAll(".hit").forEach((n) => n.classList.remove("hit")); }
+function peek(cites, on) { for (const c of cites) { const n = document.querySelector('[data-line="' + lineId(c) + '"]'); if (n) n.classList.toggle("peek", on); } }
+function peekRows(c, on) { const users = draft().entries.filter((e) => e.cites.some((x) => lineId(x) === lineId(c))).map(keyOf); document.querySelectorAll("tr.row").forEach((tr) => { if (users.includes(tr.dataset.key)) tr.classList.toggle("peek", on); }); }
+
+function sourceNote(ruleId) {
+  const [st, ...rest] = ruleId.split("."); const key = rest.join(".");
+  const src = data.rules[st] && data.rules[st].sources && data.rules[st].sources[key];
+  if (!src) return null;
+  const p = el("p", "small");
+  if (src.url) {
+    const host = new URL(src.url).hostname.replace(/^www\./, "");
+    p.append("Based on the state's own rule: "); const a = el("a", "", host); a.href = src.url; a.target = "_blank"; a.rel = "noopener"; p.append(a, " ",
+      el("span", "pill " + (src.level === "read" ? "ok" : "warn"), src.level === "read" ? "read on the official page" : "seen in a search excerpt, re-check"));
+  } else p.append(el("span", "pill warn", "could not confirm this rule, so a person decides"));
+  p.append(el("span", "t", ruleId));
+  return p;
+}
+
+function showEntry(e, row, quiet) {
+  clearHits(); row.classList.add("hit");
+  for (const c of e.cites) { const n = document.querySelector('[data-line="' + lineId(c) + '"]'); if (n) { n.classList.add("hit"); if (!quiet) n.scrollIntoView({ block: "nearest", behavior: "smooth" }); } }
+  const d = $("detail"); d.replaceChildren();
+  const b = el("div", "block");
+  b.append(el("p", "", e.why));
+  const want = data.exp[keyOf(e)], got = totals(draft().entries)[keyOf(e)];
+  if (!data.expected) { /* an upload has no answer key; the checks are the judge */ }
+  else if (want === undefined) b.append(el("p", "wrong", "This number should not be here at all."));
+  else if (want !== got && got !== e.amount) b.append(el("p", "wrong", "This spot was filled in more than once and now adds up to " + fmt(got) + ". The correct amount is " + fmt(want) + "."));
+  else if (want !== got) b.append(el("p", "wrong", "This is wrong. The correct amount here is " + fmt(want) + "."));
+  if (e.cites.length) { b.append(el("p", "small muted", "It comes from page " + e.cites[0].page + " of the form" + (data.upload ? ", where the PDF says: \u201c" + e.cites[0].text + "\u201d" : " (highlighted)") + ".")); showPdfPage(e.cites[0].page); }
+  else b.append(el("p", "wrong", "Nothing on the form supports this number."));
+  for (const r of e.rule_ids) { const n = sourceNote(r); if (n) b.append(n); }
+  d.append(b);
+}
+
+function showPdfPage(n) {
+  const f = $("pdf"); if (!data || !data.pdf_url) return;
+  const want = data.pdf_url + "#page=" + n + "&toolbar=0&navpanes=0&view=FitH";
+  if (f.dataset.src !== want) { f.dataset.src = want; f.src = "about:blank"; setTimeout(() => { f.src = want; }, 30); }
+}
+function showLine(c, node) {
+  clearHits(); node.classList.add("hit"); showPdfPage(c.page);
+  const users = draft().entries.filter((e) => e.cites.some((x) => lineId(x) === lineId(c)));
+  document.querySelectorAll("tr.row").forEach((tr) => { if (users.some((e) => keyOf(e) === tr.dataset.key)) tr.classList.add("hit"); });
+  const d = $("detail"); d.replaceChildren();
+  const b = el("div", "block");
+  if (users.length) { b.append(el("p", "", "This line of the form feeds:")); for (const e of users) b.append(el("p", "small", whereLabel(e) + ", as \u201c" + whatLabel(e) + "\u201d: " + fmt(e.amount))); }
+  else b.append(el("p", "", "Nothing on the tax return uses this line."));
+  const fl = draft().flags.filter((f) => f.cites.some((x) => lineId(x) === lineId(c)));
+  for (const f of fl) b.append(el("p", "small " + (f.severity === "error" ? "wrong" : "muted"), f.message));
+  d.append(b);
+}
+
+const SEV = { error: ["err", "Mistake caught"], warn: ["warn", "Needs a person"], info: ["info", "Worth a look"] };
+
+function render() {
+  const dr = draft(), p = data.packet, home = data.context.resident_state;
+  const errs = dr.flags.filter((f) => f.severity === "error").length, warns = dr.flags.filter((f) => f.severity === "warn").length;
+  const hasAnswer = !!data.expected; const got = totals(dr.entries); const keys = Object.keys(data.exp);
+  const right = keys.filter((k) => got[k] === data.exp[k]).length;
+  const extra = hasAnswer ? Object.keys(got).filter((k) => !(k in data.exp)).length : 0;
+  const wrong = hasAnswer ? keys.length - right + extra : 0;
+
+  const others = [...new Set(p.pages.map((pg) => pg.title.split(" ")[0].toUpperCase()).filter((st) => STATES[st] && st !== home))].map(stateName);
+  const st = $("story"); st.replaceChildren();
+  const who = el("div", "who");
+  who.append(el("b", "", p.partner), " lives in ", el("b", "", stateName(home)), " and owns part of ", el("b", "", p.entity), others.length ? ", which earned money in " + others.join(", ").replace(/, ([^,]*)$/, " and $1") + "." : ".");
+  st.append(who);
+  const good = wrong === 0 && errs === 0;
+  const v = el("div", "verdict " + (good ? "good" : "bad"));
+  if (good && !hasAnswer) v.textContent = "\u2713 " + plural(dr.entries.length, "number", "numbers") + " placed, each traced to its page. No mistakes found by the checks." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
+  else if (!hasAnswer) v.textContent = "\u2717 The checks found " + plural(errs, "problem", "problems") + " with this reading. See step 3.";
+  else if (good) v.textContent = "\u2713 All " + keys.length + " numbers landed in the right place." + (warns ? " " + plural(warns, "thing needs", "things need") + " a person\u2019s judgment." : "");
+  else v.textContent = "\u2717 " + plural(wrong, "number is", "numbers are") + " wrong or missing. " + (errs ? "The built-in checks caught it." : "The built-in checks only warned.");
+  st.append(v);
+  if (data.upload) {
+    const ai = el("div", "ai");
+    ai.append((STATIC ? "Claude\u2019s saved reading of this file. " : "") + "Read twice by Claude (" + data.ai.model + ") in " + data.ai.seconds + "s; the two readings " + (dr.flags.some((f) => f.code === "READERS_DISAGREE") ? "disagree." : "agree.") + " Owner\u2019s home state: ");
+    const sel = el("select"); sel.setAttribute("aria-label", "Owner's home state");
+    for (const code of data.known_states) { const o = el("option", "", stateName(code)); o.value = code; if (code === home) o.selected = true; sel.append(o); }
+    sel.onchange = () => loadUpload(data.name, sel.value);
+    if (STATIC) { sel.disabled = true; sel.title = "Changing the home state re-plans instantly when you run the project yourself."; }
+    ai.append(sel, el("span", "", data.home_from_form ? "(from the address on the form: " + data.home_from_form + ")" : "(not on the form, so pick one)"));
+    st.append(ai);
+    if (hasAnswer) st.append(el("div", "note", "This is a bundled sample, so Claude\u2019s reading is marked against a hand-worked answer it never saw."));
+  }
+  if (router === "naive") st.append(el("div", "note", "This is what happens when numbers are filled in one by one with no plan. Switch to \u201cWith planning\u201d to see the fix."));
+  else if (data.why) st.append(el("div", "note", data.why));
+
+  const used = new Set(); dr.entries.forEach((e) => e.cites.forEach((c) => used.add(lineId(c))));
+  const unrouted = new Set(); dr.flags.filter((f) => ["AMOUNT_NOT_ROUTED", "STATE_INCOME_OMITTED", "LINE_NOT_UNDERSTOOD"].includes(f.code)).forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
+  $("pdf").hidden = !data.pdf_url; $("readhead").hidden = !data.pdf_url;
+  if (!data.pdf_url) { $("pdf").removeAttribute("src"); $("pdf").dataset.src = ""; }
+  const pk = $("packet"); pk.replaceChildren();
+  for (const page of p.pages) {
+    const [nice, raw] = pageLabel(page.title);
+    const t = el("div", "page-title", "Page " + page.page + " \u00b7 " + nice); t.append(el("span", "t", raw)); pk.append(t);
+    page.lines.forEach((text, i) => {
+      const c = { page: page.page, line: i + 1, text: text }; const pl = plainLine(text);
+      const row = el("div", "src" + (pl.meta ? " meta" : unrouted.has(lineId(c)) ? " unused-amount" : used.has(lineId(c)) ? " used" : ""));
+      row.dataset.line = lineId(c);
+      const lab = el("span", "lab"); if (pl.tag) lab.append(el("span", "tag", pl.tag)); lab.append(pl.label); row.append(lab);
+      if (pl.amount) row.append(el("span", "amt", fmt(Number(pl.amount.replace(/[(),$]/g, "")) * (/^\(/.test(pl.amount) ? -1 : 1))));
+      if (!pl.meta) {
+        row.tabIndex = 0; row.setAttribute("role", "button");
+        row.onmouseenter = () => peekRows(c, true); row.onmouseleave = () => peekRows(c, false);
+        row.onclick = () => showLine(c, row); row.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showLine(c, row); } };
+      }
+      pk.append(row);
+    });
+  }
+
+  const tb = $("entries"); tb.replaceChildren();
+  for (const e of dr.entries) {
+    const tr = el("tr", "row"); tr.dataset.key = keyOf(e); tr.tabIndex = 0;
+    const want = data.exp[keyOf(e)]; const ok = want !== undefined && want === got[keyOf(e)];
+    tr.append(el("td", "where", whereLabel(e)));
+    tr.dataset.page = e.cites.length ? e.cites[0].page : "";
+    const what = el("td", "what", whatLabel(e)); what.append(el("span", "t", e.worksheet + " / " + e.field)); tr.append(what);
+    tr.append(el("td", "num", fmt(e.amount)));
+    const chk = el("td"); chk.append(hasAnswer ? el("span", "pill " + (ok ? "ok" : "err"), ok ? "\u2713 right" : "\u2717 wrong") : el("span", "pill state", e.cites.length ? "page " + e.cites[0].page : "no source")); tr.append(chk);
+    tr.onmouseenter = () => peek(e.cites, true); tr.onmouseleave = () => peek(e.cites, false);
+    tr.onclick = () => showEntry(e, tr); tr.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); showEntry(e, tr); } };
+    tb.append(tr);
+  }
+  for (const k of keys.filter((k) => !(k in got))) {
+    const [w, stt, f] = k.split("|"); const fake = { worksheet: w, state: stt, field: f }; const tr = el("tr");
+    tr.append(el("td", "where", whereLabel(fake)), el("td", "what", whatLabel(fake)), el("td", "num wrong", fmt(data.exp[k])));
+    const chk = el("td"); chk.append(el("span", "pill err", "\u2717 left out")); tr.append(chk); tb.append(tr);
+  }
+
+  const fl = $("flags"); fl.replaceChildren();
+  if (!dr.flags.length) fl.append(el("div", "block muted", "Nothing. This one is ready to go."));
+  const order = { error: 0, warn: 1, info: 2 };
+  for (const f of [...dr.flags].sort((a, b) => order[a.severity] - order[b.severity])) {
+    const b = el("div", "block" + (f.cites.length ? " flag" : "")); const head = el("p");
+    if (f.cites.length) { b.tabIndex = 0; b.title = "Show the line this is about"; const go = () => { const n = document.querySelector('[data-line="' + lineId(f.cites[0]) + '"]'); if (n) { showLine(f.cites[0], n); n.scrollIntoView({ block: "center", behavior: "smooth" }); } }; b.onclick = go; b.onkeydown = (ev) => { if (ev.key === "Enter") go(); }; }
+    head.append(el("span", "pill " + SEV[f.severity][0], SEV[f.severity][1]));
+    if (f.state !== "US") head.append(" ", el("span", "pill state", stateName(f.state)));
+    b.append(head, el("p", "", f.message), el("span", "t", f.code));
+    fl.append(b);
+  }
+
+  const pl = $("plan"); pl.replaceChildren();
+  if (!dr.plan) pl.append(el("div", "block muted", "There was no plan. Each number was filled in as it was found, which is how the mistakes above happen."));
+  else dr.plan.steps.forEach((stp, i) => {
+    const b = el("div", "block");
+    b.append(el("p", "", (i + 1) + ". " + stp.explanation), el("span", "t", stp.state + " / " + stp.decision));
+    for (const r of stp.rule_ids) if (data.rules[r.split(".")[0]]) { const n = sourceNote(r); if (n) b.append(n); }
+    pl.append(b);
+  });
+
+  const rows = [...document.querySelectorAll("tr.row")];
+  let pick = hasAnswer ? dr.entries.findIndex((e) => data.exp[keyOf(e)] !== got[keyOf(e)]) : -1;
+  if (pick < 0) pick = dr.entries.findIndex((e) => e.state !== "US");
+  if (pick < 0) pick = 0;
+  if (rows[pick]) showEntry(dr.entries[pick], rows[pick], true);
+}
+
+async function load(name) { data = await getJSON("/api/case/" + encodeURIComponent(name)); data.exp = data.expected || {}; render(); }
+async function loadUpload(id, home) {
+  data = await getJSON("/api/upload/" + id + (home ? "?home=" + home : "")); data.exp = data.expected || {};
+  render(); if (!$("pdf").dataset.src) showPdfPage(1);
+}
+function busy(on, step) {
+  $("drop").classList.toggle("busy", on); $("drop-idle").hidden = on; $("drop-busy").hidden = !on;
+  ["st1", "st2", "st3"].forEach((id, i) => { $(id).className = !on ? "" : i + 1 < step ? "done" : i + 1 === step ? "on" : ""; });
+}
+async function readPdf(request) {
+  $("drop-err").hidden = true; busy(true, 1);
+  try {
+    const r = await request(); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Something went wrong.");
+    busy(true, 2); await new Promise((ok) => setTimeout(ok, 450));
+    busy(true, 3); await loadUpload(j.id);
+    await new Promise((ok) => setTimeout(ok, 450));
+    $("case").selectedIndex = -1; setRouter("planned");
+    $("story").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { $("drop-err").textContent = e.message; $("drop-err").hidden = false; }
+  busy(false, 0);
+}
+function sendFile(file) {
+  if (!file) return;
+  if (STATIC) { $("drop-err").textContent = "Reading your own PDF needs an API key, so it is switched off on this public demo. Pick one of the 18 samples below, or run the project yourself from GitHub."; $("drop-err").hidden = false; return; }
+  if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) { $("drop-err").textContent = "Please drop a PDF."; $("drop-err").hidden = false; return; }
+  readPdf(() => fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/pdf", "X-Filename": encodeURIComponent(file.name) }, body: file }));
+}
+function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", String(r === "planned")); $("r-naive").setAttribute("aria-pressed", String(r === "naive")); if (data) render(); }
+
+(async function init() {
+  const cases = await getJSON("/api/cases");
+  for (const c of cases) { const o = el("option", "", c.title); o.value = c.name; $("case").append(o); }
+  $("case").onchange = (e) => load(e.target.value);
+  $("r-planned").onclick = () => setRouter("planned"); $("r-naive").onclick = () => setRouter("naive");
+  const samples = await getJSON("/api/samples");
+  for (const c of samples) { const o = el("option", "", c.title); o.value = c.name; $("sample").append(o); }
+  const drop = $("drop");
+  drop.onclick = (ev) => { if (!ev.target.closest(".try") && !drop.classList.contains("busy")) $("file").click(); };
+  drop.onkeydown = (ev) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === drop) { ev.preventDefault(); $("file").click(); } };
+  $("file").onchange = (ev) => { sendFile(ev.target.files[0]); ev.target.value = ""; };
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (ev) => sendFile(ev.dataTransfer.files[0]));
+  window.addEventListener("dragover", (ev) => ev.preventDefault()); window.addEventListener("drop", (ev) => ev.preventDefault());
+  $("sample-go").onclick = (ev) => {
+    ev.stopPropagation(); const name = $("sample").value;
+    // Hosted demo: replay Claude's saved reading of this sample after a short pause.
+    if (STATIC) readPdf(() => new Promise((ok) => setTimeout(() => ok({ ok: true, json: async () => ({ id: name }) }), 1800)));
+    else readPdf(() => fetch("/api/sample/" + name, { method: "POST" }));
+  };
+  if (STATIC) { $("sample-go").textContent = "See Claude read this sample"; document.querySelector(".drop .big").textContent = "Pick a sample K-1 below"; document.querySelector(".drop .sub").textContent = "These are photocopied sample forms. Claude read each one twice; this demo replays its saved readings, so it is free and instant. Run the project yourself to drop in your own PDF."; }
+  $("tech").onchange = (e) => document.body.classList.toggle("tech", e.target.checked);
+  $("dlg-close").onclick = () => $("dlg").close();
+  $("dlg").onclick = (ev) => { if (ev.target === $("dlg")) $("dlg").close(); };
+  const step = (d) => { const sel = $("case"); const i = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + d)); if (i !== sel.selectedIndex) { sel.selectedIndex = i; load(sel.value); } };
+  $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+  document.addEventListener("keydown", (ev) => {
+    if ($("dlg").open || ["SELECT", "INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+    if (ev.key === "ArrowLeft") step(-1); else if (ev.key === "ArrowRight") step(1);
+    else if (ev.key === "n" || ev.key === "N") setRouter(router === "planned" ? "naive" : "planned");
+  });
+  $("eval").onclick = async () => {
+    const body = $("dlg-body"); body.textContent = "Checking..."; $("dlg").showModal();
+    const r = await getJSON("/api/eval"); const s = r.eval.summary, m = r.mutations.total;
+    body.replaceChildren();
+    const line = (strong, rest) => { const p = el("p"); p.append(el("b", "", strong), " " + rest); body.append(p); };
+    line("With planning:", "all " + s.planned_exact_cases + " of " + s.cases + " example forms come out right.");
+    line("Without planning:", "only " + s.naive_exact_cases + " of " + s.cases + " come out right.");
+    line("With Claude reading PDFs:", "all 18 sample forms came out right, as typed PDFs and as blurry photocopies. When I corrupted its readings on purpose 94 times, the checks caught 46 by themselves and 93 once a second independent reading was added.");
+    line("The safety net:", "I broke correct answers on purpose " + m.tried + " times. The checks noticed " + (m.tried - m.missed) + " of them" + (s.false_alarms_on_correct_drafts === 0 ? ", and raised no false alarms on correct answers." : "."));
+    body.append(el("p", "small muted", "These are forms I wrote myself, so this shows the idea works, not that it is ready for real tax returns."));
+  };
+  if (cases.length) load(cases[0].name);
+})();
+</script>
+</body>
+</html>

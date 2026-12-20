@@ -210,7 +210,7 @@
     </section>
   </div>
 </main>
-<div class="techbar"><label><input type="checkbox" id="tech"> Show technical names and rule ids</label> &nbsp;&middot;&nbsp; Demo on made-up forms. Not tax advice.</div>
+<div class="techbar"><label><input type="checkbox" id="tech"> Show technical names and rule ids</label> &nbsp;&middot;&nbsp; Demo on made-up forms. Not tax advice. &nbsp;&middot;&nbsp; <a href="https://github.com/milgupta/k1trace">Code on GitHub</a></div>
 <dialog id="dlg"><div class="dlg-head"><strong>How well does it work?</strong><button id="dlg-close">Close</button></div><div id="dlg-body" class="plain">Checking...</div></dialog>
 <script>
 "use strict";
@@ -222,7 +222,18 @@ const STATES = { CA: "California", IL: "Illinois", MD: "Maryland", MI: "Michigan
 const stateName = (st) => STATES[st] || st;
 let data = null, router = "planned";
 
-async function getJSON(url) { const r = await fetch(url); return r.json(); }
+// On the hosted demo there is no server: the same answers are read from saved files.
+const STATIC = !!window.K1_STATIC;
+function staticPath(url) {
+  const u = url.split("?")[0];
+  if (u === "/api/cases") return "data/cases.json";
+  if (u === "/api/samples") return "data/samples.json";
+  if (u === "/api/eval") return "data/eval.json";
+  if (u.startsWith("/api/case/")) return "data/case/" + u.slice(10) + ".json";
+  if (u.startsWith("/api/upload/")) return "data/upload/" + u.slice(12) + ".json";
+  return u;
+}
+async function getJSON(url) { const r = await fetch(STATIC ? staticPath(url) : url); return r.json(); }
 function draft() { return data[router]; }
 function keyOf(e) { return e.worksheet + "|" + e.state + "|" + e.field; }
 function totals(entries) { const m = {}; for (const e of entries) m[keyOf(e)] = (m[keyOf(e)] || 0) + e.amount; return m; }
@@ -347,10 +358,11 @@ function render() {
   st.append(v);
   if (data.upload) {
     const ai = el("div", "ai");
-    ai.append("Read twice by Claude (" + data.ai.model + ") in " + data.ai.seconds + "s; the two readings " + (dr.flags.some((f) => f.code === "READERS_DISAGREE") ? "disagree." : "agree.") + " Owner\u2019s home state: ");
+    ai.append((STATIC ? "Claude\u2019s saved reading of this file. " : "") + "Read twice by Claude (" + data.ai.model + ") in " + data.ai.seconds + "s; the two readings " + (dr.flags.some((f) => f.code === "READERS_DISAGREE") ? "disagree." : "agree.") + " Owner\u2019s home state: ");
     const sel = el("select"); sel.setAttribute("aria-label", "Owner's home state");
     for (const code of data.known_states) { const o = el("option", "", stateName(code)); o.value = code; if (code === home) o.selected = true; sel.append(o); }
     sel.onchange = () => loadUpload(data.name, sel.value);
+    if (STATIC) { sel.disabled = true; sel.title = "Changing the home state re-plans instantly when you run the project yourself."; }
     ai.append(sel, el("span", "", data.home_from_form ? "(from the address on the form: " + data.home_from_form + ")" : "(not on the form, so pick one)"));
     st.append(ai);
     if (hasAnswer) st.append(el("div", "note", "This is a bundled sample, so Claude\u2019s reading is marked against a hand-worked answer it never saw."));
@@ -452,6 +464,7 @@ async function readPdf(request) {
 }
 function sendFile(file) {
   if (!file) return;
+  if (STATIC) { $("drop-err").textContent = "Reading your own PDF needs an API key, so it is switched off on this public demo. Pick one of the 18 samples below, or run the project yourself from GitHub."; $("drop-err").hidden = false; return; }
   if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) { $("drop-err").textContent = "Please drop a PDF."; $("drop-err").hidden = false; return; }
   readPdf(() => fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/pdf", "X-Filename": encodeURIComponent(file.name) }, body: file }));
 }
@@ -472,7 +485,13 @@ function setRouter(r) { router = r; $("r-planned").setAttribute("aria-pressed", 
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", (ev) => sendFile(ev.dataTransfer.files[0]));
   window.addEventListener("dragover", (ev) => ev.preventDefault()); window.addEventListener("drop", (ev) => ev.preventDefault());
-  $("sample-go").onclick = (ev) => { ev.stopPropagation(); readPdf(() => fetch("/api/sample/" + $("sample").value, { method: "POST" })); };
+  $("sample-go").onclick = (ev) => {
+    ev.stopPropagation(); const name = $("sample").value;
+    // Hosted demo: replay Claude's saved reading of this sample after a short pause.
+    if (STATIC) readPdf(() => new Promise((ok) => setTimeout(() => ok({ ok: true, json: async () => ({ id: name }) }), 1800)));
+    else readPdf(() => fetch("/api/sample/" + name, { method: "POST" }));
+  };
+  if (STATIC) { $("sample-go").textContent = "See Claude read this sample"; document.querySelector(".drop .big").textContent = "Pick a sample K-1 below"; document.querySelector(".drop .sub").textContent = "These are photocopied sample forms. Claude read each one twice; this demo replays its saved readings, so it is free and instant. Run the project yourself to drop in your own PDF."; }
   $("tech").onchange = (e) => document.body.classList.toggle("tech", e.target.checked);
   $("dlg-close").onclick = () => $("dlg").close();
   $("dlg").onclick = (ev) => { if (ev.target === $("dlg")) $("dlg").close(); };

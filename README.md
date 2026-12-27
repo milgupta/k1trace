@@ -64,7 +64,7 @@ Then drop a K-1 PDF on the page, or pick one of the 18 bundled samples and press
 
 Claude's readings of the bundled samples are saved in `samples/readings/`, so `ai-eval` and `ai-mutate` run offline and cost nothing. Delete a file there to have that sample read again.
 
-Tests: `python3 -m unittest discover -s tests` (53 tests, none of which call the API).
+Tests: `python3 -m unittest discover -s tests` (57 tests, none of which call the API).
 
 ## Results
 
@@ -165,9 +165,11 @@ The first time I ran it, 18 duplicated payments and credits passed every check. 
 
 **"I can't read this" is a first-class answer.** The instructions say a value in `unreadable` reaches a person, while a wrong number in the wrong field may not. The schema gives the model a place to put uncertainty so it does not have to guess.
 
-**Structured output, validated again on arrival.** The response is constrained to a JSON schema. The converter still treats it as untrusted: a box reported twice, a duplicate income class, or a missing identifier is moved to the reviewer instead of being silently resolved.
+**Structured output, validated again on arrival.** The response is constrained to a JSON schema. The converter still treats it as untrusted: a box reported twice, a duplicate income class or adjustment, or a missing identifier is moved to the reviewer instead of being silently resolved.
 
 **Reading once, planning many times.** The PDF is read when it is uploaded. Changing the owner's home state on the screen re-runs the planner and checks instantly and never calls the model again.
+
+**Saying it twice is not paying it twice.** Packets repeat themselves. Several statements about one state's pass-through tax are read together: the same amount is entered once and cites every statement, different amounts are left for a person, and a late payment counts wherever it is mentioned.
 
 **Earlier lesson, kept.** Before the model, layer 1 was pattern matching on text. The first bug my own cases found was there: the pattern matched "pass-through entity tax" but not California's "pass-through entity elective tax". That text reader still exists (`packet.py`) because it lets the planner and checks be tested exactly, with no model in the loop.
 
@@ -197,7 +199,7 @@ docs/         the hosted demo (generated; served by GitHub Pages)
 rules/        states.json
 cases/        18 packets with hand-worked answers
 web/          review screen (one HTML file)
-tests/        53 unit tests
+tests/        57 unit tests
 ```
 
 Built by Milan Gupta.

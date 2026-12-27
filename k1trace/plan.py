@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from .model import Citation, ClientContext, Packet, Plan, PlanStep, PtetNotice
+from .model import Citation, Cited, ClientContext, Packet, Plan, PlanStep, PtetNotice
 
 RULES_PATH = Path(__file__).resolve().parent.parent / "rules" / "states.json"
 
@@ -47,11 +47,34 @@ def _prior(ctx: ClientContext, ein: str):
     return None
 
 
-def _ptet_steps(packet: Packet, notice: PtetNotice, rule: Dict[str, Any],
+def stated_ptet_shares(packet: Packet, state: str) -> List[Cited]:
+    """The owner's share of a state's PTET, once per statement that gives it."""
+    return [n.partner_share_paid for n in packet.ptet_notices
+            if n.state == state and n.partner_share_paid is not None]
+
+
+def _combine_notices(notices: List[PtetNotice]) -> PtetNotice:
+    """Read all statements about one state's PTET as one.
+
+    A packet often spreads this over several sentences: one says the tax was
+    elected, another that the prepayment was short. Each fact is taken from
+    wherever it is stated, and one late payment outweighs any on time.
+    """
+    first = notices[0]
+    timely = [n.paid_timely for n in notices if n.paid_timely is not None]
+    return PtetNotice(
+        first.state, first.tax_year,
+        next((n.partner_share_paid for n in notices if n.partner_share_paid is not None), None),
+        next((n.election_date for n in notices if n.election_date), None),
+        all(timely) if timely else None, first.cite)
+
+
+def _ptet_steps(packet: Packet, notices: List[PtetNotice], rule: Dict[str, Any],
                 is_resident: bool, has_credit_line: bool) -> List[PlanStep]:
+    notice = _combine_notices(notices)
     st = notice.state
     ptet = rule.get("ptet") or {}
-    cites = [notice.cite]
+    cites = [n.cite for n in notices]
     if not ptet_active(rule, packet.tax_year):
         return [PlanStep(
             st, "ptet_not_available",
@@ -101,6 +124,15 @@ def _ptet_steps(packet: Packet, notice: PtetNotice, rule: Dict[str, Any],
             "issued before the credit is known. Confirm the final amount.",
             [_rid(st, "ptet.election")], cites, needs_judgment=True))
 
+    shares = sorted({c.amount for c in stated_ptet_shares(packet, st)})
+    if len(shares) > 1 and not has_credit_line:
+        steps.append(PlanStep(
+            st, "ptet_statements_conflict",
+            f"The packet gives different amounts for the owner's share of the {st} "
+            f"PTET: {' and '.join(f'{n:,}' for n in shares)}. They may be separate "
+            "payments or a correction, so none was entered. Ask the entity.",
+            [_rid(st, "ptet.benefit")], cites, needs_judgment=True))
+
     if notice.partner_share_paid is None:
         steps.append(PlanStep(
             st, "ptet_amount_missing",
@@ -142,7 +174,9 @@ def make_plan(packet: Packet, ctx: ClientContext,
             "US", "final_k1", "The K-1 is marked final. Do not roll it forward.",
             ["US.final_k1"], [], needs_judgment=True))
 
-    notices = {n.state: n for n in packet.ptet_notices}
+    notices: Dict[str, List[PtetNotice]] = {}
+    for n in packet.ptet_notices:
+        notices.setdefault(n.state, []).append(n)
     seen = set()
     for supp in packet.supplements:
         st = supp.state
@@ -216,27 +250,27 @@ def make_plan(packet: Packet, ctx: ClientContext,
                     needs_judgment=True))
 
         if supp.ptet_credit is not None or st in notices:
-            notice = notices.get(st) or PtetNotice(
+            stated = notices.get(st) or [PtetNotice(
                 st, packet.tax_year, supp.ptet_credit, None, None,
-                supp.ptet_credit.cite)  # type: ignore[union-attr]
-            steps.extend(_ptet_steps(packet, notice, rule, is_resident,
+                supp.ptet_credit.cite)]  # type: ignore[union-attr]
+            steps.extend(_ptet_steps(packet, stated, rule, is_resident,
                                      supp.ptet_credit is not None))
 
-    for st, notice in notices.items():
+    for st, stated in notices.items():
         if st in seen:
             continue
         rule = rules.get(st)
         if rule is None:
             steps.append(PlanStep(st, "state_not_in_rules",
-                                  f"{st} is not in the rule file.", [], [notice.cite],
+                                  f"{st} is not in the rule file.", [], [n.cite for n in stated],
                                   needs_judgment=True))
             continue
         steps.append(PlanStep(
             st, "ptet_notice_without_supplement",
             f"A {st} PTET statement is attached but there is no {st} K-1 "
             "schedule. The credit cannot be tied to sourced income.",
-            [_rid(st, "ptet.benefit")], [notice.cite], needs_judgment=True))
-        steps.extend(_ptet_steps(packet, notice, rule, st == home, False))
+            [_rid(st, "ptet.benefit")], [n.cite for n in stated], needs_judgment=True))
+        steps.extend(_ptet_steps(packet, stated, rule, st == home, False))
 
     prior = _prior(ctx, packet.ein)
     if prior is not None:

@@ -422,7 +422,10 @@ def packet_from_extraction(data: Dict[str, Any], packet_id: str = "upload",
                 lab = str(item["label"]).strip().lower()
                 cite = pages.add(number, title, f"{word} | {lab} | {_fmt(item['amount'])}",
                                  item["quote"])
-                target[lab] = Cited(int(item["amount"]), cite)
+                if lab in target:
+                    unread.append(cite)  # same label twice: neither may be lost
+                else:
+                    target[lab] = Cited(int(item["amount"]), cite)
         supplements.append(supp)
 
     notices: List[PtetNotice] = []

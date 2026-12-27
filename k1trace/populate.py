@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from .model import ClientContext, Draft, FieldEntry, Packet, Plan
-from .plan import load_rules, make_plan, ptet_active
+from .plan import load_rules, make_plan, ptet_active, stated_ptet_shares
 
 # Box label on the form -> field name on that entity type's worksheet.
 FED_FIELDS: Dict[str, Dict[str, str]] = {
@@ -113,16 +113,17 @@ def populate(packet: Packet, ctx: ClientContext, plan: Optional[Plan] = None,
     # A PTET amount that appears only in a statement, with no line on a state
     # schedule, is recorded as pending so the reviewer sees it next to the grid.
     with_credit = {s.state for s in packet.supplements if s.ptet_credit is not None}
-    for notice in packet.ptet_notices:
-        st = notice.state
-        if st in with_credit or notice.partner_share_paid is None or st not in rules:
-            continue
+    # Several statements about the same payment make one field, not several.
+    for st in dict.fromkeys(n.state for n in packet.ptet_notices):
+        shares = stated_ptet_shares(packet, st)
+        if st in with_credit or st not in rules or len({c.amount for c in shares}) != 1:
+            continue  # nothing stated, or amounts that conflict: the plan says so
         if not ptet_active(rules[st], packet.tax_year):
             continue
         target = RESIDENT if st == ctx.resident_state else GRID
         entries.append(FieldEntry(
             target, "ptet_paid_pending_confirmation", st,
-            notice.partner_share_paid.amount, [notice.partner_share_paid.cite],
+            shares[0].amount, [c.cite for c in shares],
             [f"{st}.ptet.benefit"],
             f"The business says it paid {rules[st]['name']} tax for the owner, but "
             "no state form confirms the credit yet. Held until confirmed."))

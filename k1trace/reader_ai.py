@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from .model import Citation, Cited, Packet, PtetNotice, StateSupplement
+from .packet import combine_state_pages
 
 MODEL = "claude-opus-5-5"
 ENV_FILES = [Path(__file__).resolve().parent.parent / ".env", Path.home() / "k1trace.env"]
@@ -457,7 +458,8 @@ def packet_from_extraction(data: Dict[str, Any], packet_id: str = "upload",
         disputes=disputes,
         packet_id=packet_id, entity_name=data["entity_name"], ein=data["ein"],
         entity_type=form, tax_year=year, partner_name=data["owner_name"],
-        final_k1=bool(data["final_k1"]), federal=federal, supplements=supplements,
+        final_k1=bool(data["final_k1"]), federal=federal,
+        supplements=combine_state_pages(supplements),
         ptet_notices=notices, footnotes=footnotes, unread=unread, pages=pages.ordered())
 
 

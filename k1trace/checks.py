@@ -112,6 +112,17 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
                     "paid and credit allowed can differ, so confirm which applies.",
                     [s.ptet_credit.cite, n.partner_share_paid.cite]))
 
+    # 3b2. Pages of one state's schedule must agree with each other.
+    for s in packet.supplements:
+        for conflict in s.conflicts:
+            shown = " and ".join(f"{c.amount:,} (page {c.cite.page})" for c in conflict.amounts)
+            flags.append(Flag(
+                "STATE_PAGES_CONFLICT", "error", s.state,
+                f"The {s.state} pages give different amounts for {conflict.item}: {shown}. "
+                "They may be parts of one total or a correction, so none was entered. "
+                "Work out the right amount and enter it by hand.",
+                [c.cite for c in conflict.amounts]))
+
     # 3c. Citation integrity: a field must hold the amount on the line it
     # cites, and a state field must cite a page that belongs to that state.
     source = {(c.cite.page, c.cite.line): (state, c.amount)

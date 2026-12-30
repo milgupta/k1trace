@@ -7,7 +7,7 @@ written to a worksheet keeps the citations and rule ids that put it there.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, asdict
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,18 @@ class Cited:
     """An amount in whole dollars plus the line it was read from."""
     amount: int
     cite: Citation
+    also: Tuple[Citation, ...] = ()   # other pages that state the same amount
+
+    @property
+    def cites(self) -> List[Citation]:
+        return [self.cite, *self.also]
+
+
+@dataclass
+class PageConflict:
+    """One state's pages give different amounts for the same line."""
+    item: str                         # "business income", "withholding", ...
+    amounts: List[Cited]
 
 
 @dataclass
@@ -35,8 +47,9 @@ class StateSupplement:
     state: str
     form: str
     page: int
-    # "resident", "nonresident", or "unknown": what the form itself says
-    # about the partner, which can disagree with what the client told the firm.
+    # "resident", "nonresident", "unknown", or "mixed" when the state's pages
+    # differ: what the form itself says about the partner, which can disagree
+    # with what the client told the firm.
     form_basis: str
     sourced_income: Dict[str, Cited] = field(default_factory=dict)
     withholding: Optional[Cited] = None
@@ -44,6 +57,13 @@ class StateSupplement:
     ptet_credit: Optional[Cited] = None
     additions: Dict[str, Cited] = field(default_factory=dict)
     subtractions: Dict[str, Cited] = field(default_factory=dict)
+    conflicts: List[PageConflict] = field(default_factory=list)
+
+    @property
+    def has_ptet_line(self) -> bool:
+        """A schedule states a PTET credit, even if its pages disagree on it."""
+        return self.ptet_credit is not None or any(
+            c.item == "PTET credit" for c in self.conflicts)
 
 
 @dataclass

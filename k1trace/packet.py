@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from typing import Dict, List, Optional, Tuple
 
-from .model import Citation, Cited, Packet, PtetNotice, StateSupplement
+from .model import Citation, Cited, Packet, PageConflict, PtetNotice, StateSupplement
 
 PAGE_RE = re.compile(r"^===\s*PAGE\s+(\d+)\s*\|\s*(.+?)\s*\|\s*(\d{4})\s*===\s*$")
 STATES = {
@@ -80,6 +80,50 @@ def _ptet_from_text(text: str, year: int, cite: Citation) -> Optional[PtetNotice
     elif re.search(r"\btimely\b|\bon time\b|by the due date", text, re.I):
         timely = True
     return PtetNotice(state, year, share, date.group(1) if date else None, timely, cite)
+
+
+def _one_amount(supp: StateSupplement, item: str, found: List[Cited]) -> Optional[Cited]:
+    """The amount every page agrees on. If they differ, record that instead."""
+    if len({c.amount for c in found}) > 1:
+        supp.conflicts.append(PageConflict(item, found))
+        return None
+    return Cited(found[0].amount, found[0].cite,
+                 tuple(cite for c in found for cite in c.cites[1 if c is found[0] else 0:]))
+
+
+def combine_state_pages(pages: List[StateSupplement]) -> List[StateSupplement]:
+    """Read all pages of one state's schedule as one schedule.
+
+    Continuation pages repeat totals. The same amount for the same line is one
+    amount that cites every page. Different amounts could be parts of a total
+    or a correction, so none is kept and a person decides.
+    """
+    by_state: Dict[str, List[StateSupplement]] = {}
+    for page in pages:
+        by_state.setdefault(page.state, []).append(page)
+    out: List[StateSupplement] = []
+    for state, group in by_state.items():
+        if len(group) == 1:
+            out.append(group[0])
+            continue
+        known = {p.form_basis for p in group} - {"unknown"}
+        supp = StateSupplement(
+            state, " and ".join(dict.fromkeys(p.form for p in group)), group[0].page,
+            "unknown" if not known else known.pop() if len(known) == 1 else "mixed")
+        for name, item in (("sourced_income", "{} income"), ("additions", "addition {}"),
+                           ("subtractions", "subtraction {}")):
+            for label in dict.fromkeys(k for p in group for k in getattr(p, name)):
+                amount = _one_amount(supp, item.format(label), [
+                    getattr(p, name)[label] for p in group if label in getattr(p, name)])
+                if amount is not None:
+                    getattr(supp, name)[label] = amount
+        for name, item in (("withholding", "withholding"), ("composite_tax", "composite tax"),
+                           ("ptet_credit", "PTET credit")):
+            found = [getattr(p, name) for p in group if getattr(p, name) is not None]
+            if found:
+                setattr(supp, name, _one_amount(supp, item, found))
+        out.append(supp)
+    return out
 
 
 def read_packet(text: str, packet_id: str = "packet") -> Packet:
@@ -151,7 +195,7 @@ def read_packet(text: str, packet_id: str = "packet") -> Packet:
         partner_name=header.get("partner", header.get("shareholder", "")),
         final_k1=header.get("final k-1", "no").lower().startswith("y"),
         federal=federal,
-        supplements=supplements,
+        supplements=combine_state_pages(supplements),
         ptet_notices=notices,
         footnotes=footnotes,
         unread=unread,

@@ -190,6 +190,14 @@ def make_plan(packet: Packet, ctx: ClientContext,
                 [], cites, needs_judgment=True))
             continue
         is_resident = st == home
+        if supp.form_basis == "mixed":
+            steps.append(PlanStep(
+                st, "basis_conflict",
+                f"The packet has {st} pages issued on both a resident and a "
+                f"nonresident basis ({supp.form}). Confirm which one applies to "
+                "this owner.",
+                [_rid(st, "resident" if is_resident else "nonresident.sourced")],
+                cites, needs_judgment=True))
         if is_resident:
             steps.append(PlanStep(
                 st, "resident_state_adjustments",
@@ -254,7 +262,7 @@ def make_plan(packet: Packet, ctx: ClientContext,
                 st, packet.tax_year, supp.ptet_credit, None, None,
                 supp.ptet_credit.cite)]  # type: ignore[union-attr]
             steps.extend(_ptet_steps(packet, stated, rule, is_resident,
-                                     supp.ptet_credit is not None))
+                                     supp.has_ptet_line))
 
     for st, stated in notices.items():
         if st in seen:
@@ -287,7 +295,7 @@ def make_plan(packet: Packet, ctx: ClientContext,
                 st, "state_new_since_prior_year",
                 f"{st} is new this year for this entity.", ["US.prior_year"], []))
         for st in sorted(set(prior.ptet_states) - set(notices)
-                         - {s.state for s in packet.supplements if s.ptet_credit}):
+                         - {s.state for s in packet.supplements if s.has_ptet_line}):
             steps.append(PlanStep(
                 st, "ptet_dropped_since_prior_year",
                 f"Last year carried a {st} PTET credit and this year's packet "

@@ -32,11 +32,20 @@ def codes(draft):
 
 
 class RepeatedAdjustment(unittest.TestCase):
-    def test_second_line_with_the_same_label_goes_to_a_person(self):
+    KEY = "STATE_AMOUNTS|CA|addition:state taxes"
+
+    def test_different_amounts_for_one_label_block_the_draft(self):
         draft = draft_of(extraction(additions=[("state taxes", 1200), ("state taxes", 800)]))
-        self.assertEqual(draft.as_map()["STATE_AMOUNTS|CA|addition:state taxes"], 1200)
-        unread = [f for f in draft.flags if f.code == "LINE_NOT_UNDERSTOOD"]
-        self.assertEqual([f.cites[0].text for f in unread], ["state taxes 800"])
+        self.assertNotIn(self.KEY, draft.as_map())
+        flag, = blocking(draft.flags)
+        self.assertEqual(flag.code, "SAME_FIELD_TWICE")
+        self.assertEqual([c.text for c in flag.cites], ["state taxes 1,200", "state taxes 800"])
+
+    def test_the_same_amount_again_is_entered_once_and_pointed_out(self):
+        draft = draft_of(extraction(additions=[("state taxes", 800), ("state taxes", 800)]))
+        self.assertEqual(draft.as_map()[self.KEY], 800)
+        self.assertEqual(blocking(draft.flags), [])
+        self.assertIn("LINE_NOT_UNDERSTOOD", codes(draft))
 
 
 class SeveralPtetStatements(unittest.TestCase):

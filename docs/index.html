@@ -372,7 +372,7 @@ function render() {
   else if (data.why) st.append(el("div", "note", data.why));
 
   const used = new Set(); dr.entries.forEach((e) => e.cites.forEach((c) => used.add(lineId(c))));
-  const unrouted = new Set(); dr.flags.filter((f) => ["AMOUNT_NOT_ROUTED", "STATE_INCOME_OMITTED", "LINE_NOT_UNDERSTOOD"].includes(f.code)).forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
+  const unrouted = new Set(); dr.flags.filter((f) => ["AMOUNT_NOT_ROUTED", "STATE_INCOME_OMITTED", "LINE_NOT_UNDERSTOOD", "SAME_FIELD_TWICE", "STATE_PAGES_CONFLICT"].includes(f.code)).forEach((f) => f.cites.forEach((c) => unrouted.add(lineId(c))));
   $("pdf").hidden = !data.pdf_url; $("readhead").hidden = !data.pdf_url;
   if (!data.pdf_url) { $("pdf").removeAttribute("src"); $("pdf").dataset.src = ""; }
   const pk = $("packet"); pk.replaceChildren();

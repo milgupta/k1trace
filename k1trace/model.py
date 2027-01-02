@@ -36,9 +36,18 @@ class Cited:
 
 @dataclass
 class PageConflict:
-    """One state's pages give different amounts for the same line."""
-    item: str                         # "business income", "withholding", ...
+    """A schedule gives different amounts for one line, on one page or several."""
+    item: str                         # "business income", "withholding", "box 11", ...
     amounts: List[Cited]
+
+    @property
+    def one_page(self) -> bool:
+        return len({c.cite.page for c in self.amounts}) == 1
+
+    @property
+    def is_income(self) -> bool:
+        return (self.item.endswith(" income")
+                and not self.item.startswith(("addition ", "subtraction ")))
 
 
 @dataclass
@@ -95,6 +104,8 @@ class Packet:
     pages: List[Dict[str, Any]]       # raw pages, kept for the review screen
     # Where a second, independent reading of the same pages disagreed.
     disputes: List[Citation] = field(default_factory=list)
+    # Federal boxes that appear more than once with different amounts.
+    conflicts: List[PageConflict] = field(default_factory=list)
 
 
 @dataclass

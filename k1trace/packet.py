@@ -10,7 +10,7 @@ interpret is kept in `Packet.unread` and becomes a reviewer flag later.
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterator, List, Optional, Tuple
 
 from .model import Citation, Cited, Packet, PageConflict, PtetNotice, StateSupplement
 
@@ -82,13 +82,53 @@ def _ptet_from_text(text: str, year: int, cite: Citation) -> Optional[PtetNotice
     return PtetNotice(state, year, share, date.group(1) if date else None, timely, cite)
 
 
-def _one_amount(supp: StateSupplement, item: str, found: List[Cited]) -> Optional[Cited]:
-    """The amount every page agrees on. If they differ, record that instead."""
-    if len({c.amount for c in found}) > 1:
-        supp.conflicts.append(PageConflict(item, found))
-        return None
-    return Cited(found[0].amount, found[0].cite,
-                 tuple(cite for c in found for cite in c.cites[1 if c is found[0] else 0:]))
+def file_line(slots: Dict[str, Cited], key: str, item: str, found: Cited,
+              conflicts: List[PageConflict]) -> bool:
+    """Put one line read from a page into its slot, without losing an earlier one.
+
+    A form can have two lines for what is one field here, such as short-term
+    and long-term gains, or box 11 with two codes. Adding them up would be a
+    guess, and keeping either one understates the total. So if the amounts
+    differ, neither stays and a person decides. Returns False for a repeat of
+    the same amount, which the caller reports as a line it did not use.
+    """
+    clash = next((c for c in conflicts if c.item == item), None)
+    if clash is not None:
+        clash.amounts.append(found)
+    elif key not in slots:
+        slots[key] = found
+    elif slots[key].amount == found.amount:
+        return False
+    else:
+        conflicts.append(PageConflict(item, [slots.pop(key), found]))
+    return True
+
+
+# Slot on a StateSupplement -> what a person calls the line.
+STATE_SLOTS = {"sourced_income": "{} income", "additions": "addition {}", "subtractions": "subtraction {}",
+               "withholding": "withholding", "composite_tax": "composite tax", "ptet_credit": "PTET credit"}
+
+
+def file_state_line(supp: StateSupplement, name: str, label: str, found: Cited) -> bool:
+    """`file_line` for a state schedule. `label` is "" for the one-amount slots."""
+    item = STATE_SLOTS[name].format(label)
+    slot = getattr(supp, name)
+    if isinstance(slot, dict):
+        return file_line(slot, label, item, found, supp.conflicts)
+    slots = {} if slot is None else {"": slot}
+    used = file_line(slots, "", item, found, supp.conflicts)
+    setattr(supp, name, slots.get(""))
+    return used
+
+
+def _state_lines(supp: StateSupplement) -> Iterator[Tuple[str, str, Cited]]:
+    """Every amount on one schedule as (slot, label, amount)."""
+    for name in STATE_SLOTS:
+        slot = getattr(supp, name)
+        if isinstance(slot, dict):
+            yield from ((name, label, cited) for label, cited in slot.items())
+        elif slot is not None:
+            yield name, "", slot
 
 
 def combine_state_pages(pages: List[StateSupplement]) -> List[StateSupplement]:
@@ -110,18 +150,22 @@ def combine_state_pages(pages: List[StateSupplement]) -> List[StateSupplement]:
         supp = StateSupplement(
             state, " and ".join(dict.fromkeys(p.form for p in group)), group[0].page,
             "unknown" if not known else known.pop() if len(known) == 1 else "mixed")
-        for name, item in (("sourced_income", "{} income"), ("additions", "addition {}"),
-                           ("subtractions", "subtraction {}")):
-            for label in dict.fromkeys(k for p in group for k in getattr(p, name)):
-                amount = _one_amount(supp, item.format(label), [
-                    getattr(p, name)[label] for p in group if label in getattr(p, name)])
-                if amount is not None:
-                    getattr(supp, name)[label] = amount
-        for name, item in (("withholding", "withholding"), ("composite_tax", "composite tax"),
-                           ("ptet_credit", "PTET credit")):
-            found = [getattr(p, name) for p in group if getattr(p, name) is not None]
-            if found:
-                setattr(supp, name, _one_amount(supp, item, found))
+        slots: Dict[str, Tuple[str, str]] = {}
+        found: Dict[str, List[Cited]] = {}
+        for page in group:
+            for name, label, cited in _state_lines(page):
+                item = STATE_SLOTS[name].format(label)
+                slots[item] = (name, label)
+                found.setdefault(item, []).append(cited)
+            for clash in page.conflicts:
+                found.setdefault(clash.item, []).extend(clash.amounts)
+        for item, amounts in found.items():
+            if len({c.amount for c in amounts}) > 1:
+                supp.conflicts.append(PageConflict(item, amounts))
+                continue
+            first, *rest = amounts
+            file_state_line(supp, *slots[item], Cited(
+                first.amount, first.cite, (*first.also, *(cite for c in rest for cite in c.cites))))
         out.append(supp)
     return out
 
@@ -134,6 +178,7 @@ def read_packet(text: str, packet_id: str = "packet") -> Packet:
     notices: List[PtetNotice] = []
     footnotes: List[Citation] = []
     unread: List[Citation] = []
+    conflicts: List[PageConflict] = []
     pages_out = []
     entity_type, tax_year = "", 0
 
@@ -153,26 +198,28 @@ def read_packet(text: str, packet_id: str = "packet") -> Packet:
             cite = Citation(number, idx, title, line.strip())
             parts = [p.strip() for p in line.split("|")]
             head = parts[0].lower()
+            kept = True
             try:
                 if is_federal and ":" in line and "|" not in line:
                     k, v = line.split(":", 1)
                     header[k.strip().lower()] = v.strip()
                 elif is_federal and head.startswith("box ") and len(parts) == 3:
-                    federal[parts[0][4:].strip()] = Cited(parse_money(parts[2]), cite)
+                    box = parts[0][4:].strip()
+                    kept = file_line(federal, box, f"box {box}", Cited(parse_money(parts[2]), cite), conflicts)
                 elif supp is not None and head.startswith("basis:"):
                     supp.form_basis = line.split(":", 1)[1].strip().lower()
                 elif supp is not None and head == "income" and len(parts) == 3:
-                    supp.sourced_income[parts[1].lower()] = Cited(parse_money(parts[2]), cite)
+                    kept = file_state_line(supp, "sourced_income", parts[1].lower(), Cited(parse_money(parts[2]), cite))
                 elif supp is not None and head == "withholding" and len(parts) == 2:
-                    supp.withholding = Cited(parse_money(parts[1]), cite)
+                    kept = file_state_line(supp, "withholding", "", Cited(parse_money(parts[1]), cite))
                 elif supp is not None and head == "composite tax" and len(parts) == 2:
-                    supp.composite_tax = Cited(parse_money(parts[1]), cite)
+                    kept = file_state_line(supp, "composite_tax", "", Cited(parse_money(parts[1]), cite))
                 elif supp is not None and head == "ptet credit" and len(parts) == 2:
-                    supp.ptet_credit = Cited(parse_money(parts[1]), cite)
+                    kept = file_state_line(supp, "ptet_credit", "", Cited(parse_money(parts[1]), cite))
                 elif supp is not None and head == "addition" and len(parts) == 3:
-                    supp.additions[parts[1].lower()] = Cited(parse_money(parts[2]), cite)
+                    kept = file_state_line(supp, "additions", parts[1].lower(), Cited(parse_money(parts[2]), cite))
                 elif supp is not None and head == "subtraction" and len(parts) == 3:
-                    supp.subtractions[parts[1].lower()] = Cited(parse_money(parts[2]), cite)
+                    kept = file_state_line(supp, "subtractions", parts[1].lower(), Cited(parse_money(parts[2]), cite))
                 else:
                     notice = _ptet_from_text(line, year, cite)
                     if notice is not None:
@@ -182,6 +229,8 @@ def read_packet(text: str, packet_id: str = "packet") -> Packet:
                     else:
                         unread.append(cite)
             except ValueError:
+                kept = False
+            if not kept:
                 unread.append(cite)
 
     if not entity_type:
@@ -200,4 +249,5 @@ def read_packet(text: str, packet_id: str = "packet") -> Packet:
         footnotes=footnotes,
         unread=unread,
         pages=pages_out,
+        conflicts=conflicts,
     )

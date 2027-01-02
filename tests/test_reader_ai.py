@@ -85,8 +85,8 @@ class Conversion(unittest.TestCase):
         bad["federal_boxes"].append({"box": "1", "label": "dup", "amount": 5, "quote": "1 ... 5"})
         packet = packet_from_extraction(bad, "t")
         draft = populate(packet, ClientContext("MI"), rules=load_rules())
-        self.assertIn("LINE_NOT_UNDERSTOOD", {f.code for f in draft.flags})
-        self.assertEqual(packet.federal["1"].amount, 84310)
+        self.assertIn("SAME_FIELD_TWICE", {f.code for f in blocking(draft.flags)})
+        self.assertNotIn("FED_K1_1065|US|ordinary_business_income", draft.as_map())
 
     def test_unreadable_text_becomes_a_flag_not_a_number(self):
         bad = json.loads(json.dumps(GOOD))

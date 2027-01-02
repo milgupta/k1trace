@@ -22,8 +22,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from .model import Citation, Cited, Packet, PtetNotice, StateSupplement
-from .packet import combine_state_pages
+from .model import Citation, Cited, Packet, PageConflict, PtetNotice, StateSupplement
+from .packet import combine_state_pages, file_line, file_state_line
 
 MODEL = "claude-opus-5-5"
 ENV_FILES = [Path(__file__).resolve().parent.parent / ".env", Path.home() / "k1trace.env"]
@@ -388,14 +388,14 @@ def packet_from_extraction(data: Dict[str, Any], packet_id: str = "upload",
         pages.add(fed_page, fed_title, line, line)
 
     federal: Dict[str, Cited] = {}
+    conflicts: List[PageConflict] = []
     for item in data["federal_boxes"]:
         box = str(item["box"]).strip().lower().replace("box", "").strip()
         display = f"Box {box} | {item['label']} | {_fmt(item['amount'])}"
         cite = pages.add(fed_page, fed_title, display, item["quote"])
-        if not box or box in federal:
-            unread.append(cite)  # a duplicate or nameless box needs a person
-        else:
-            federal[box] = Cited(int(item["amount"]), cite)
+        # A nameless box, or the same amount for a box again, needs a person.
+        if not box or not file_line(federal, box, f"box {box}", Cited(int(item["amount"]), cite), conflicts):
+            unread.append(cite)
 
     supplements: List[StateSupplement] = []
     for sp in data["state_pages"]:
@@ -407,26 +407,21 @@ def packet_from_extraction(data: Dict[str, Any], packet_id: str = "upload",
         for inc in sp["income"]:
             cls = inc["income_class"]
             cite = pages.add(number, title, f"Income | {cls} | {_fmt(inc['amount'])}", inc["quote"])
-            if cls in supp.sourced_income:
+            if not file_state_line(supp, "sourced_income", cls, Cited(int(inc["amount"]), cite)):
                 unread.append(cite)
-            else:
-                supp.sourced_income[cls] = Cited(int(inc["amount"]), cite)
         for key, label in (("withholding", "Withholding"), ("composite_tax", "Composite tax"),
                            ("ptet_credit", "PTET credit")):
             item = sp.get(key)
             if item:
                 cite = pages.add(number, title, f"{label} | {_fmt(item['amount'])}", item["quote"])
                 setattr(supp, key, Cited(int(item["amount"]), cite))
-        for key, word, target in (("additions", "Addition", supp.additions),
-                                  ("subtractions", "Subtraction", supp.subtractions)):
+        for key, word in (("additions", "Addition"), ("subtractions", "Subtraction")):
             for item in sp[key]:
                 lab = str(item["label"]).strip().lower()
                 cite = pages.add(number, title, f"{word} | {lab} | {_fmt(item['amount'])}",
                                  item["quote"])
-                if lab in target:
-                    unread.append(cite)  # same label twice: neither may be lost
-                else:
-                    target[lab] = Cited(int(item["amount"]), cite)
+                if not file_state_line(supp, key, lab, Cited(int(item["amount"]), cite)):
+                    unread.append(cite)
         supplements.append(supp)
 
     notices: List[PtetNotice] = []
@@ -455,7 +450,7 @@ def packet_from_extraction(data: Dict[str, Any], packet_id: str = "upload",
             disputes.append(Citation(number, 0, title, sentence))
 
     return Packet(
-        disputes=disputes,
+        disputes=disputes, conflicts=conflicts,
         packet_id=packet_id, entity_name=data["entity_name"], ein=data["ein"],
         entity_type=form, tax_year=year, partner_name=data["owner_name"],
         final_k1=bool(data["final_k1"]), federal=federal,

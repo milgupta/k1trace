@@ -78,7 +78,8 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
         paid = s.withholding or s.composite_tax
         has_income = any(k.startswith(f"{GRID}|{s.state}|state_use_amount:")
                          for k in amounts)
-        if paid is not None and not has_income:
+        unsettled = any(c.is_income for c in s.conflicts)  # reported in check 3b2
+        if paid is not None and not has_income and not unsettled:
             flags.append(Flag(
                 "WITHHOLDING_WITHOUT_INCOME", "error", s.state,
                 f"{rules[s.state]['name']} tax is recorded as paid, but no "
@@ -112,13 +113,24 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
                     "paid and credit allowed can differ, so confirm which applies.",
                     [s.ptet_credit.cite, n.partner_share_paid.cite]))
 
-    # 3b2. Pages of one state's schedule must agree with each other.
-    for s in packet.supplements:
-        for conflict in s.conflicts:
+    # 3b2. Lines that fill the same field must agree, on one page or across pages.
+    clashes = [("US", "federal form", c) for c in packet.conflicts]
+    clashes += [(s.state, f"{s.state} schedule", c) for s in packet.supplements for c in s.conflicts
+                if not (s.state == home and c.is_income)]  # not entered for a resident
+    for state, form, conflict in clashes:
+        if conflict.one_page:
+            shown = " and ".join(f"{c.amount:,}" for c in conflict.amounts)
+            flags.append(Flag(
+                "SAME_FIELD_TWICE", "error", state,
+                f"The {form} has more than one line for {conflict.item} on page "
+                f"{conflict.amounts[0].cite.page}: {shown}. They may need adding up, or one may "
+                "correct another, so none was entered. Work out the right amount and enter it by hand.",
+                [c.cite for c in conflict.amounts]))
+        else:
             shown = " and ".join(f"{c.amount:,} (page {c.cite.page})" for c in conflict.amounts)
             flags.append(Flag(
-                "STATE_PAGES_CONFLICT", "error", s.state,
-                f"The {s.state} pages give different amounts for {conflict.item}: {shown}. "
+                "STATE_PAGES_CONFLICT", "error", state,
+                f"The {state} pages give different amounts for {conflict.item}: {shown}. "
                 "They may be parts of one total or a correction, so none was entered. "
                 "Work out the right amount and enter it by hand.",
                 [c.cite for c in conflict.amounts]))
@@ -197,7 +209,7 @@ def run_checks(packet: Packet, ctx: ClientContext, draft: Draft,
                              "4", "4c", "5a", "6", "8a", "9"))
     for s in packet.supplements:
         st_total = sum(c.amount for c in s.sourced_income.values())
-        if fed_total > 0 and st_total > fed_total:
+        if fed_total > 0 and st_total > fed_total and not packet.conflicts:
             flags.append(Flag(
                 "STATE_EXCEEDS_FEDERAL", "info", s.state,
                 f"{s.state}-sourced income ({st_total:,}) exceeds the federal income "
